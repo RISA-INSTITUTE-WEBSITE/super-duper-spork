@@ -2,6 +2,12 @@
 
 import { headers } from "next/headers";
 
+import {
+  initializeLinuxShell,
+  interactLinuxShell,
+  isShellInput,
+  type ShellInput,
+} from "@/lib/risa-linux-interactive";
 import { requireAdminSession } from "@/lib/risa-staff-session";
 import {
   executeLinux,
@@ -31,9 +37,17 @@ export async function startLinuxSession() {
   try {
     const expires = Date.now() + sessionDuration;
     const id = await startLinux(config);
+    let output: string;
+    try {
+      output = await initializeLinuxShell(config, id);
+    } catch (error) {
+      await stopLinux(config, id).catch(() => undefined);
+      throw error;
+    }
     return {
       session: signLinuxSession({ id, user: identity.id, expires }, config.secret),
       expires,
+      output,
     };
   } catch {
     return {
@@ -76,6 +90,30 @@ export async function runLinuxCommand(session: string, command: string) {
     return await executeLinux(config, id, command);
   } catch (error) {
     return commandFailure(error);
+  }
+}
+
+export async function updateLinuxShell(session: string, input: ShellInput) {
+  const { identity } = await requireAdminSession();
+  const config = await runtimeSandboxConfig();
+  if (!config) {
+    return { error: "Linux runtime is not configured." };
+  }
+  if (typeof session !== "string" || !isShellInput(input)) {
+    return { error: "Invalid terminal input." };
+  }
+  const id = verifyLinuxSession(session, identity.id, config.secret);
+  if (!id) {
+    return { error: "Session expired. Start a new session.", sessionEnded: true };
+  }
+  try {
+    return await interactLinuxShell(config, id, input);
+  } catch (error) {
+    const result = commandFailure(error);
+    if (result.sessionEnded) {
+      await stopLinux(config, id).catch(() => undefined);
+    }
+    return result;
   }
 }
 

@@ -4,32 +4,43 @@ import { useEffect, useRef, useState } from "react";
 
 import {
   endLinuxSession,
-  runLinuxCommand,
   startLinuxSession,
+  updateLinuxShell,
 } from "@/app/workspace/linux-actions";
+import type { ShellInput } from "@/lib/risa-linux-interactive";
 
-function formatCommandResult(
-  result: Awaited<ReturnType<typeof runLinuxCommand>>,
-): string {
-  if ("error" in result) {
-    return result.error + "\n";
-  }
-  const output = result.output;
-  return (
-    output +
-    (output && !output.endsWith("\n") ? "\n" : "") +
-    (result.exitCode === 0 ? "" : "[Exit " + result.exitCode + "]\n")
-  );
+const keyButtons = [
+  ["Tab", "Tab"],
+  ["Esc", "Escape"],
+  ["↑", "Up"],
+  ["↓", "Down"],
+  ["←", "Left"],
+  ["→", "Right"],
+  ["Backspace", "BSpace"],
+  ["Ctrl+C", "C-c"],
+  ["Ctrl+D", "C-d"],
+  ["Ctrl+X", "C-x"],
+  ["Ctrl+O", "C-o"],
+  ["Ctrl+Z", "C-z"],
+  ["Page up", "PageUp"],
+  ["Page down", "PageDown"],
+];
+
+type ShellResult = Awaited<ReturnType<typeof updateLinuxShell>>;
+
+function terminalError(result: ShellResult): string {
+  return "error" in result ? (result.error ?? "Terminal request failed.") : "";
 }
 
-export function LinuxTerminal() {
+export function LinuxTerminal({ active }: { active: boolean }) {
   const [session, setSession] = useState("");
   const [expires, setExpires] = useState(0);
   const [command, setCommand] = useState("");
   const [transcript, setTranscript] = useState("Start an isolated Linux session.");
-  const [history, setHistory] = useState<string[]>([]);
-  const [position, setPosition] = useState(0);
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const locked = useRef(false);
+  const polling = useRef<Promise<void> | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const consoleRef = useRef<HTMLPreElement>(null);
 
@@ -41,94 +52,141 @@ export function LinuxTerminal() {
       () => {
         setSession("");
         setCommand("");
-        setTranscript((old) => old + "\nSession expired. Start a new session.\n");
+        setError("Session expired. Start a new session.");
       },
       Math.max(0, expires - Date.now()),
     );
     return () => window.clearTimeout(timer);
   }, [session, expires]);
 
-  function append(value: string) {
-    setTranscript((old) => (old + value).slice(-80_000));
-    requestAnimationFrame(() => {
-      if (consoleRef.current) {
-        consoleRef.current.scrollTop = consoleRef.current.scrollHeight;
+  useEffect(() => {
+    if (!active || !session) {
+      return;
+    }
+    let disposed = false;
+    async function refresh() {
+      try {
+        const result = await updateLinuxShell(session, { kind: "refresh", value: "" });
+        if (!disposed) {
+          if ("output" in result) {
+            setTranscript(result.output);
+            setError("");
+          } else {
+            setError(terminalError(result));
+            if ("sessionEnded" in result && result.sessionEnded) {
+              setSession("");
+            }
+          }
+        }
+      } catch {
+        if (!disposed) {
+          setError("Refresh failed. Use Refresh or retry your input.");
+        }
       }
-    });
-  }
+    }
+    const timer = window.setInterval(() => {
+      if (locked.current || polling.current || document.hidden) {
+        return;
+      }
+      polling.current = refresh().finally(() => {
+        polling.current = null;
+      });
+    }, 2500);
+    return () => {
+      disposed = true;
+      window.clearInterval(timer);
+    };
+  }, [active, session]);
+
+  useEffect(() => {
+    if (consoleRef.current) {
+      consoleRef.current.scrollTop = consoleRef.current.scrollHeight;
+    }
+  }, [transcript]);
 
   async function start() {
+    if (locked.current) {
+      return;
+    }
+    locked.current = true;
     setBusy(true);
+    setError("");
     setTranscript("Starting Linux sandbox…");
     try {
+      await polling.current;
       const result = await startLinuxSession();
       if (result.session) {
         setExpires(result.expires);
         setSession(result.session);
-        setHistory([]);
-        setPosition(0);
-        setTranscript(
-          "Linux ready. Type a Bash command. Session expires after 5 minutes.",
-        );
+        setTranscript(result.output);
       } else {
         setTranscript(result.error ?? "Unable to start Linux.");
       }
     } catch {
-      setTranscript(
-        "Unable to start Linux. Check your connection and administrator session.",
-      );
+      setTranscript("Unable to start Linux. Check your connection.");
     } finally {
+      locked.current = false;
       setBusy(false);
       requestAnimationFrame(() => input.current?.focus());
     }
   }
 
   async function stop() {
+    if (locked.current) {
+      return;
+    }
+    locked.current = true;
     setBusy(true);
     try {
+      await polling.current;
       const result = await endLinuxSession(session);
-      append("\n" + (result.stopped ? "Session ended." : result.error));
+      setError(result.stopped ? "Session ended." : (result.error ?? "Session ended."));
     } catch {
-      append("\nShutdown not confirmed; the sandbox expires automatically.");
+      setError("Shutdown not confirmed; the sandbox expires automatically.");
     } finally {
       setSession("");
       setCommand("");
+      locked.current = false;
       setBusy(false);
     }
   }
 
-  function acceptCommandResult(result: Awaited<ReturnType<typeof runLinuxCommand>>) {
-    append(formatCommandResult(result));
-    if ("sessionEnded" in result && result.sessionEnded) {
-      setSession("");
+  function accept(result: ShellResult) {
+    if ("output" in result) {
+      setTranscript(result.output);
+      setError("");
+    } else {
+      setError(terminalError(result));
+      if ("sessionEnded" in result && result.sessionEnded) {
+        setSession("");
+      }
     }
   }
 
-  async function submit() {
-    const value = command.trim();
-    if (!value || busy || !session) {
+  async function send(kind: ShellInput["kind"], value = "") {
+    if (!session) {
+      if (kind === "clear") {
+        setTranscript("");
+      }
       return;
     }
-    setHistory((old) => [...old.slice(-99), value]);
-    setPosition(0);
-    setCommand("");
-    if (value === "clear") {
-      setTranscript("");
-      input.current?.focus();
+    if (locked.current) {
+      setError("Another terminal request is active. Your input has not been sent.");
       return;
     }
-    if (value === "exit") {
-      await stop();
-      return;
-    }
+    locked.current = true;
     setBusy(true);
-    append("\n$ " + value + "\n");
     try {
-      const result = await runLinuxCommand(session, value);
-      acceptCommandResult(result);
+      await polling.current;
+      const result = await updateLinuxShell(session, { kind, value });
+      accept(result);
+      if (kind === "line" || kind === "text") {
+        setCommand("");
+      }
     } catch {
-      append("Command request failed. Check your connection.\n");
+      setError("Connection failed. Check the terminal before retrying.");
     } finally {
+      locked.current = false;
       setBusy(false);
       requestAnimationFrame(() => input.current?.focus());
     }
@@ -159,27 +217,34 @@ export function LinuxTerminal() {
         </button>
         <button
           type="button"
-          onClick={() => setTranscript("")}
+          disabled={busy}
+          onClick={() => void send("clear")}
           className="rounded-md border border-slate-500 px-3 py-2 text-sm"
         >
           Clear output
         </button>
+        <button
+          type="button"
+          disabled={busy || !session}
+          onClick={() => void send("refresh")}
+          className="rounded-md border border-slate-500 px-3 py-2 text-sm disabled:opacity-50"
+        >
+          Refresh
+        </button>
       </div>
       <pre
         ref={consoleRef}
-        aria-live="polite"
-        className="h-80 overflow-auto whitespace-pre-wrap break-words p-4 font-mono text-sm text-green-200"
+        className="h-96 overflow-auto whitespace-pre p-4 font-mono text-sm text-green-200"
       >
         {transcript}
       </pre>
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          void submit();
+          void send("line", command);
         }}
-        className="flex items-center gap-2 border-t border-slate-700 px-4 py-3 font-mono text-sm"
+        className="flex flex-wrap items-center gap-2 border-t border-slate-700 px-4 py-3 font-mono text-sm"
       >
-        <span className="text-green-300">$</span>
         <input
           ref={input}
           aria-label="Linux command"
@@ -188,35 +253,42 @@ export function LinuxTerminal() {
           maxLength={4000}
           spellCheck={false}
           autoComplete="off"
-          placeholder={busy ? "Working…" : "Enter a command"}
-          onChange={(event) => {
-            setCommand(event.target.value);
-            setPosition(0);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-              event.preventDefault();
-              const next = Math.max(
-                0,
-                Math.min(history.length, position + (event.key === "ArrowUp" ? 1 : -1)),
-              );
-              setPosition(next);
-              setCommand(next ? history[history.length - next] : "");
-            }
-          }}
+          placeholder="Command or interactive input"
+          onChange={(event) => setCommand(event.target.value)}
           className="min-w-0 flex-1 bg-transparent text-white outline-none disabled:opacity-50"
         />
         <button
           type="submit"
-          disabled={busy || !session || !command.trim()}
+          disabled={busy || !session}
           className="rounded-md bg-slate-700 px-3 py-2 disabled:opacity-50"
         >
-          Run
+          Run / Enter
+        </button>
+        <button
+          type="button"
+          disabled={busy || !session || !command}
+          onClick={() => void send("text", command)}
+          className="rounded-md bg-slate-700 px-3 py-2 disabled:opacity-50"
+        >
+          Send text
         </button>
       </form>
+      <div className="flex flex-wrap gap-2 px-4 pb-3">
+        {keyButtons.map(([label, key]) => (
+          <button
+            key={key}
+            type="button"
+            disabled={busy || !session}
+            onClick={() => void send("key", key)}
+            className="rounded border border-slate-600 px-2 py-1 text-xs disabled:opacity-50"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <p role="status" className="px-4 pb-3 text-xs text-slate-400">
-        {busy ? "Working…" : session ? "Session active" : "Session stopped"} · Isolated
-        Linux · Network disabled · Non-interactive commands
+        {error || (session ? "Interactive Bash session active" : "Session stopped")}
+        {" · Ubuntu · Network disabled · Five-minute session"}
       </p>
     </section>
   );

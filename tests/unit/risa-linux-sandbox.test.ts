@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { isShellInput, shellArguments } from "@/lib/risa-linux-interactive";
 import {
   executeLinux,
   sandboxConfig,
@@ -142,5 +143,25 @@ describe("Linux sandbox command execution", () => {
     await expect(executeLinux(config, "sbx_fixture", "pwd")).rejects.toThrow(
       "Sandbox request failed (HTTP 400).",
     );
+  });
+});
+
+describe("interactive Linux input", () => {
+  it("passes shell input literally instead of interpolating it into the runner", () => {
+    const value = 'echo "$HOME"; printf hello';
+    const input = { kind: "line", value } as const;
+    expect(isShellInput(input)).toBe(true);
+    const args = shellArguments(input);
+    expect(args[0]).toContain(' -l -- "$1"');
+    expect(args[0]).not.toContain(value);
+    expect(args[2]).toBe(value);
+  });
+
+  it("accepts interactive keys and empty Enter while rejecting invalid inputs", () => {
+    expect(isShellInput({ kind: "key", value: "C-c" })).toBe(true);
+    expect(isShellInput({ kind: "line", value: "" })).toBe(true);
+    expect(isShellInput({ kind: "key", value: "; bad" })).toBe(false);
+    expect(isShellInput({ kind: "text", value: "a".repeat(4001) })).toBe(false);
+    expect(isShellInput({ kind: "refresh", value: "bad" })).toBe(false);
   });
 });
