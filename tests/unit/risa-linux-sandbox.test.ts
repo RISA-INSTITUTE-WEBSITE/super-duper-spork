@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { diagnosticArguments, isPowerShellSource } from "@/lib/risa-powershell-diagnostics";
 import { highlightPowerShell } from "@/lib/risa-powershell-highlight";
-import { applyCompletion, completionArguments, validCompletion } from "@/lib/risa-powershell-completion";
+import { completionArguments, validCompletion } from "@/lib/risa-powershell-completion";
+import { applyCompletion } from "@/lib/risa-powershell-completion-types";
 import { parseProject, saveProjectScript } from "@/lib/risa-powershell-project";
 import { terminalShortcut } from "@/lib/risa-terminal-shortcuts";
 

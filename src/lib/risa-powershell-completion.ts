@@ -1,9 +1,9 @@
 import { LinuxRuntimeError, runSandboxBash, type sandboxConfig } from "./risa-linux-sandbox";
 import { isPowerShellSource } from "./risa-powershell-diagnostics";
 
+import type { Completion, CompletionResult } from "./risa-powershell-completion-types";
+
 type Config = NonNullable<ReturnType<typeof sandboxConfig>>;
-export type Completion = { text: string; label: string; kind: string };
-export type CompletionResult = { start: number; length: number; matches: Completion[] };
 
 export function validCompletion(source: unknown, cursor: unknown): boolean {
   return (
@@ -39,10 +39,6 @@ function validMatch(item: unknown): item is Completion {
     typeof match.label === "string" &&
     typeof match.kind === "string"
   );
-}
-
-export function applyCompletion(source: string, result: CompletionResult, text: string): string {
-  return source.slice(0, result.start) + text + source.slice(result.start + result.length);
 }
 
 function validResult(value: unknown, size: number): value is CompletionResult {

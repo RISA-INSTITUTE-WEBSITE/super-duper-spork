@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { exampleScript } from "@/components/risa-powershell-guide";
 import { PowerShellProject } from "@/components/risa-powershell-project";
-import { applyCompletion, type CompletionResult } from "@/lib/risa-powershell-completion";
+import { applyCompletion, type CompletionResult } from "@/lib/risa-powershell-completion-types";
 import type { ScriptDiagnostic } from "@/lib/risa-powershell-diagnostics";
 import { highlightPowerShell } from "@/lib/risa-powershell-highlight";
 
@@ -49,6 +49,7 @@ export function PowerShellIde(props: Props) {
   const [suggestions, setSuggestions] = useState<CompletionResult | null>(null);
   const lastChecked = useRef<string | null>(null);
   const onCheck = props.onCheck;
+  const active = props.active;
   const fileInput = useRef<HTMLInputElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   const highlight = useRef<HTMLPreElement>(null);
@@ -71,9 +72,9 @@ export function PowerShellIde(props: Props) {
     setChecking(true);
     setNotice("");
     setDiagnostics(null);
+    lastChecked.current = source;
     try {
       const result = await onCheck(source);
-      lastChecked.current = source;
       setDiagnostics(result.diagnostics ?? null);
       setNotice(result.error ?? "");
     } catch {
@@ -84,12 +85,12 @@ export function PowerShellIde(props: Props) {
   }, [source, onCheck]);
 
   useEffect(() => {
-    if (!autoCheck || !props.active || disabled || !source.trim() || lastChecked.current === source) {
+    if (!autoCheck || !active || disabled || !source.trim() || lastChecked.current === source) {
       return;
     }
     const timer = window.setTimeout(() => void check(), 1200);
     return () => window.clearTimeout(timer);
-  }, [autoCheck, props.active, disabled, source, check]);
+  }, [autoCheck, active, disabled, source, check]);
 
   async function suggest() {
     setChecking(true);
