@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import {
   endLinuxSession,
@@ -8,8 +8,10 @@ import {
   startLinuxSession,
   updateLinuxShell,
 } from "@/app/workspace/linux-actions";
+import { exampleScript, PowerShellGuide } from "@/components/risa-powershell-guide";
 import { linuxProfiles, type LinuxProfile } from "@/lib/risa-linux-profiles";
 import type { ShellInput } from "@/lib/risa-linux-interactive";
+import { terminalShortcut } from "@/lib/risa-terminal-shortcuts";
 
 const keyButtons = [
   ["Tab", "Tab"],
@@ -40,6 +42,8 @@ export function LinuxTerminal({ active }: { active: boolean }) {
   const [session, setSession] = useState("");
   const [expires, setExpires] = useState(0);
   const [command, setCommand] = useState("");
+  const [script, setScript] = useState("");
+  const [scriptMode, setScriptMode] = useState(false);
   const [transcript, setTranscript] = useState("Start an isolated Linux session.");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -198,7 +202,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
   async function sendInteractive(kind: ShellInput["kind"], value: string) {
     const result = await updateLinuxShell(session, { kind, value });
     accept(result);
-    if ("output" in result && (kind === "line" || kind === "text")) {
+    if ("output" in result && ["line", "text", "complete"].includes(kind)) {
       setCommand("");
     }
   }
@@ -230,6 +234,28 @@ export function LinuxTerminal({ active }: { active: boolean }) {
       setBusy(false);
       requestAnimationFrame(() => input.current?.focus());
     }
+  }
+
+  function handleKeys(event: KeyboardEvent<HTMLInputElement>) {
+    if (!interactive || busy || !session) {
+      return;
+    }
+    const key = terminalShortcut(event, !command);
+    if (!key) {
+      return;
+    }
+    event.preventDefault();
+    if (key === "Tab" && command) {
+      void send("complete", command);
+    } else {
+      void send("key", key);
+    }
+  }
+
+  function chooseCommand(value: string) {
+    setCommand(value);
+    setScriptMode(false);
+    requestAnimationFrame(() => input.current?.focus());
   }
 
   return (
@@ -313,6 +339,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
             profile === "powershell" ? "PowerShell cmdlet or input" : "Command or interactive input"
           }
           onChange={(event) => setCommand(event.target.value)}
+          onKeyDown={handleKeys}
           className="min-w-0 flex-1 bg-transparent text-white outline-none disabled:opacity-50"
         />
         <button
@@ -344,6 +371,52 @@ export function LinuxTerminal({ active }: { active: boolean }) {
           </button>
         ))}
       </div>
+      {profile === "powershell" && (
+        <>
+          <div className="flex flex-wrap gap-2 px-4 pb-3">
+            <button
+              type="button"
+              aria-expanded={scriptMode}
+              onClick={() => setScriptMode((old) => !old)}
+              className="rounded border border-slate-600 px-3 py-1 text-sm"
+            >
+              Script editor
+            </button>
+          </div>
+          {scriptMode && (
+            <div className="mx-4 mb-3 space-y-2">
+              <textarea
+                aria-label="PowerShell script"
+                value={script}
+                onChange={(event) => setScript(event.target.value)}
+                maxLength={16000}
+                spellCheck={false}
+                rows={8}
+                placeholder="# Write a multiline PowerShell script"
+                className="w-full rounded border border-slate-600 bg-slate-900 p-3 font-mono text-sm"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setScript(exampleScript)}
+                  className="rounded border border-slate-600 px-3 py-1 text-sm"
+                >
+                  Load example
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || !session || !script.trim()}
+                  onClick={() => void send("script", script)}
+                  className="rounded bg-blue-700 px-3 py-1 text-sm disabled:opacity-50"
+                >
+                  Run script
+                </button>
+              </div>
+            </div>
+          )}
+          <PowerShellGuide onChoose={chooseCommand} />
+        </>
+      )}
       <p role="status" className="px-4 pb-3 text-xs text-slate-400">
         {error || (session ? "Linux session active" : "Session stopped")}
         {" · " + linuxProfiles[profile].label + " · Network disabled · Five-minute session"}

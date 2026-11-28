@@ -82,3 +82,17 @@ Rebuild using scripts/prepare-powershell-snapshot.sh inside a disposable
 universal Ubuntu preparation sandbox with only GitHub release and Ubuntu
 archive domains allowed. Snapshot the verified VM, configure the new ID
 in Vercel and test restoration with network denied before deployment.
+
+### PowerShell script editor and native completion
+
+Open Script editor for multiline scripts (up to 16,000 characters). Run script
+writes the literal source into a private temporary .ps1 file in the guest and
+dot-sources it in the persistent PowerShell session. Run at a PowerShell prompt,
+not while a foreground program is waiting for input. Functions and variables
+remain available after execution. The temporary file disappears when the VM ends.
+
+In the command box, Tab sends a typed prefix for native shell completion.
+With an empty local box, arrows and Ctrl+C / Ctrl+D / Ctrl+L / Ctrl+R / Ctrl+Z
+send terminal keys. Use the on-screen controls for other combinations.
+The command guide inserts editable native examples. Get-Command -Syntax uses
+installed command metadata; Get-Help may provide partial offline help only.

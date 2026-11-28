@@ -17,6 +17,17 @@ test("practical workspace runs safe local exercises", async ({ page }) => {
   await expect(page.getByText(/offline package inspection/)).toBeVisible();
   await environment.selectOption("powershell");
   await expect(page.getByText(/Native PowerShell cmdlets/)).toBeVisible();
+  await page.getByRole("button", { name: "Script editor" }).click();
+  await page.getByRole("button", { name: "Load example" }).click();
+  await expect(page.getByRole("textbox", { name: "PowerShell script" })).toHaveValue(
+    /Get-Square/,
+  );
+  await expect(page.getByRole("button", { name: "Run script" })).toBeDisabled();
+  await page.getByText("PowerShell command guide").click();
+  await page.getByRole("button", { name: "Syntax", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "Linux command" })).toHaveValue(
+    "Get-Command Get-ChildItem -Syntax",
+  );
   await environment.selectOption("ubuntu");
   await expect(page.getByRole("textbox", { name: "Linux command" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Ctrl+C" })).toBeDisabled();

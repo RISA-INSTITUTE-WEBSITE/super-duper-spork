@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { terminalShortcut } from "@/lib/risa-terminal-shortcuts";
+
 import { isShellInput, shellArguments, shellStartup } from "@/lib/risa-linux-interactive";
 import {
   executeLinux,
@@ -204,5 +206,34 @@ describe("PowerShell runtime", () => {
     expect(shellStartup("powershell")).toContain("risa-powershell/pwsh");
     expect(shellStartup("powershell")).toContain("POWERSHELL_TELEMETRY_OPTOUT=1");
     expect(shellStartup("ubuntu")).toContain("bash --noprofile --norc -i");
+  });
+});
+
+describe("PowerShell script editor and shortcuts", () => {
+  it("sends multiline scripts as literal file contents", () => {
+    const value = "$n = 3\n$n * $n";
+    const input = { kind: "script", value } as const;
+    expect(isShellInput(input)).toBe(true);
+    const args = shellArguments(input);
+    expect(args[0]).toContain('printf "%s" "$1"');
+    expect(args[0]).toContain(' -l -- ". $file"');
+    expect(args[0]).not.toContain(value);
+    expect(args[2]).toBe(value);
+    expect(isShellInput({ kind: "script", value: "a".repeat(16001) })).toBe(false);
+  });
+
+  it("completes a literal prefix using the shell's native Tab key", () => {
+    const args = shellArguments({ kind: "complete", value: "Get-Chil" });
+    expect(args[0]).toContain(" Tab");
+    expect(args[2]).toBe("Get-Chil");
+  });
+
+  it("keeps browser text editing and exposes native shell keys", () => {
+    const event = { ctrlKey: false, metaKey: false, altKey: false };
+    expect(terminalShortcut({ ...event, key: "Tab" }, false)).toBe("Tab");
+    expect(terminalShortcut({ ...event, key: "ArrowUp" }, true)).toBe("Up");
+    expect(terminalShortcut({ ...event, key: "ArrowLeft" }, false)).toBeNull();
+    expect(terminalShortcut({ ...event, ctrlKey: true, key: "c" }, true)).toBe("C-c");
+    expect(terminalShortcut({ ...event, ctrlKey: true, key: "c" }, false)).toBeNull();
   });
 });
