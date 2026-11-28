@@ -45,7 +45,7 @@ export async function startLinuxSession(profile: LinuxProfile = "ubuntu") {
     let output: string;
     try {
       output = linuxProfiles[profile].interactive
-        ? await initializeLinuxShell(config, id)
+        ? await initializeLinuxShell(config, id, profile)
         : "Arch Linux ready. Enter a non-interactive Bash command.";
     } catch (error) {
       await stopLinux(config, id).catch(() => undefined);
@@ -59,7 +59,10 @@ export async function startLinuxSession(profile: LinuxProfile = "ubuntu") {
       expires,
       output,
     };
-  } catch {
+  } catch (error) {
+    if (error instanceof LinuxRuntimeError) {
+      return { error: error.message };
+    }
     return {
       error: "Unable to start the Linux sandbox. Check Vercel Sandbox access and limits.",
     };
@@ -97,7 +100,7 @@ export async function runLinuxCommand(session: string, command: string) {
     };
   }
   if (details.profile !== "arch") {
-    return { error: "Use the interactive terminal for Ubuntu." };
+    return { error: "Use the selected interactive terminal." };
   }
   try {
     return await executeLinux(config, details.id, command);

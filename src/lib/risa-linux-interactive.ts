@@ -4,6 +4,8 @@ import {
   type sandboxConfig,
 } from "./risa-linux-sandbox";
 
+import type { LinuxProfile } from "./risa-linux-profiles";
+
 type Config = NonNullable<ReturnType<typeof sandboxConfig>>;
 export type ShellInput = {
   kind: "line" | "text" | "key" | "refresh" | "clear";
@@ -68,12 +70,18 @@ const target = " -t risa:0.0";
 const capture = tmux + " capture-pane -p" + target + " -S -120";
 const send = tmux + " send-keys" + target;
 
-const init = [
-  tmux + " -f /dev/null new-session -d -x 100 -y 30 -s risa",
-  "'bash --noprofile --norc -i'",
-  "&& " + tmux + " set-option -t risa status off",
-  "&& sleep 0.2 && " + capture,
-].join(" ");
+export function shellStartup(profile: LinuxProfile): string {
+  const executable =
+    profile === "powershell"
+      ? 'env POWERSHELL_TELEMETRY_OPTOUT=1 "$HOME/.local/risa-powershell/pwsh" -NoLogo -NoProfile'
+      : "bash --noprofile --norc -i";
+  return [
+    tmux + " -f /dev/null new-session -d -x 100 -y 30 -s risa",
+    "'" + executable + "'",
+    "&& " + tmux + " set-option -t risa status off",
+    "&& sleep 0.6 && " + capture,
+  ].join(" ");
+}
 
 export function shellArguments(input: ShellInput): string[] {
   let script: string;
@@ -96,10 +104,14 @@ export function shellArguments(input: ShellInput): string[] {
   return [script + " && sleep 0.2 && " + capture, "risa-shell", input.value];
 }
 
-export async function initializeLinuxShell(config: Config, id: string) {
-  const result = await runSandboxBash(config, id, [init]);
+export async function initializeLinuxShell(
+  config: Config,
+  id: string,
+  profile: LinuxProfile = "ubuntu",
+) {
+  const result = await runSandboxBash(config, id, [shellStartup(profile)]);
   if (result.exitCode !== 0) {
-    throw new LinuxRuntimeError("Unable to initialize the interactive Bash shell.");
+    throw new LinuxRuntimeError("Unable to initialize the selected interactive shell.");
   }
   return result.output;
 }

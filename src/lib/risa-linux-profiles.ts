@@ -5,6 +5,11 @@ export const linuxProfiles = {
     interactive: true,
     description: "Bash, editors, Python, Git and interactive programs.",
   },
+  powershell: {
+    label: "Microsoft PowerShell 7 — interactive",
+    interactive: true,
+    description: "Native PowerShell cmdlets, pipelines and scripting on Linux.",
+  },
   arch: {
     label: "Arch Linux — command mode",
     image: "vercel/sandbox/arch",
@@ -16,5 +21,5 @@ export const linuxProfiles = {
 export type LinuxProfile = keyof typeof linuxProfiles;
 
 export function isLinuxProfile(value: unknown): value is LinuxProfile {
-  return value === "ubuntu" || value === "arch";
+  return value === "ubuntu" || value === "arch" || value === "powershell";
 }

@@ -15,6 +15,8 @@ test("practical workspace runs safe local exercises", async ({ page }) => {
   await expect(environment).toHaveValue("ubuntu");
   await environment.selectOption("arch");
   await expect(page.getByText(/offline package inspection/)).toBeVisible();
+  await environment.selectOption("powershell");
+  await expect(page.getByText(/Native PowerShell cmdlets/)).toBeVisible();
   await environment.selectOption("ubuntu");
   await expect(page.getByRole("textbox", { name: "Linux command" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Ctrl+C" })).toBeDisabled();

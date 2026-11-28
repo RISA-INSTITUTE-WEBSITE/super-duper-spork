@@ -309,7 +309,9 @@ export function LinuxTerminal({ active }: { active: boolean }) {
           maxLength={4000}
           spellCheck={false}
           autoComplete="off"
-          placeholder="Command or interactive input"
+          placeholder={
+            profile === "powershell" ? "PowerShell cmdlet or input" : "Command or interactive input"
+          }
           onChange={(event) => setCommand(event.target.value)}
           className="min-w-0 flex-1 bg-transparent text-white outline-none disabled:opacity-50"
         />

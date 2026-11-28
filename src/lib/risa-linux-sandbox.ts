@@ -107,13 +107,24 @@ async function request(config: Config, path: string, body: object) {
   return response;
 }
 
+export function linuxRuntimeSource(profile: LinuxProfile) {
+  if (profile !== "powershell") {
+    return { image: linuxProfiles[profile].image };
+  }
+  const snapshotId = process.env.RISA_POWERSHELL_SNAPSHOT_ID;
+  if (!snapshotId || !/^(snap_[A-Za-z0-9]{28}|vhs_[a-z0-9]{28})$/.test(snapshotId)) {
+    throw new LinuxRuntimeError("PowerShell runtime snapshot is not configured.");
+  }
+  return { source: { type: "snapshot", snapshotId } };
+}
+
 export async function startLinux(
   config: Config,
   profile: LinuxProfile = "ubuntu",
 ): Promise<string> {
   const response = await request(config, "/v3/sandboxes", {
     projectId: config.project,
-    image: linuxProfiles[profile].image,
+    ...linuxRuntimeSource(profile),
     resources: { vcpus: 1 },
     timeout: sessionDuration,
     persistent: false,
