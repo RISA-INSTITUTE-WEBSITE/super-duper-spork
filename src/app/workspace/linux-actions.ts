@@ -32,10 +32,7 @@ export async function startLinuxSession() {
     const expires = Date.now() + sessionDuration;
     const id = await startLinux(config);
     return {
-      session: signLinuxSession(
-        { id, user: identity.id, expires },
-        config.secret,
-      ),
+      session: signLinuxSession({ id, user: identity.id, expires }, config.secret),
       expires,
     };
   } catch {

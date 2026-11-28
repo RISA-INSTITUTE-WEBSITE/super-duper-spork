@@ -97,6 +97,13 @@ export function LinuxTerminal() {
     }
   }
 
+  function acceptCommandResult(result: Awaited<ReturnType<typeof runLinuxCommand>>) {
+    append(formatCommandResult(result));
+    if ("sessionEnded" in result && result.sessionEnded) {
+      setSession("");
+    }
+  }
+
   async function submit() {
     const value = command.trim();
     if (!value || busy || !session) {
@@ -118,10 +125,7 @@ export function LinuxTerminal() {
     append("\n$ " + value + "\n");
     try {
       const result = await runLinuxCommand(session, value);
-      append(formatCommandResult(result));
-      if ("sessionEnded" in result && result.sessionEnded) {
-        setSession("");
-      }
+      acceptCommandResult(result);
     } catch {
       append("Command request failed. Check your connection.\n");
     } finally {
