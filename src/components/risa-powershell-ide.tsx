@@ -110,7 +110,7 @@ export function PowerShellIde(props: Props) {
   return (
     <section aria-label="PowerShell IDE" className="mx-4 mb-4 space-y-3 rounded-lg border border-slate-700 p-3">
       <h3 className="font-bold">PowerShell IDE</h3>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 text-xs [&_button]:rounded [&_button]:border [&_button]:border-slate-600 [&_button]:px-2 [&_button]:py-1 [&_button:disabled]:opacity-50">
         <button type="button" disabled={checking} onClick={() => change("")}>New script</button>
         <button type="button" disabled={checking} onClick={() => fileInput.current?.click()}>Open .ps1</button>
         <button type="button" onClick={saveFile} disabled={!source}>Save .ps1</button>
@@ -130,7 +130,7 @@ export function PowerShellIde(props: Props) {
         <pre
           ref={highlight}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words p-3 font-inherit"
+          className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words p-3 font-mono text-sm leading-6"
         >
           {highlightPowerShell(source).map((token) => (
             <span key={token.offset} data-powershell-token={token.kind} className={colors[token.kind]}>
@@ -163,7 +163,7 @@ export function PowerShellIde(props: Props) {
           className="absolute inset-0 h-full w-full resize-none bg-transparent p-3 font-mono text-sm leading-6 text-transparent caret-white placeholder:text-slate-500"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-3 text-sm">
+      <div className="flex flex-wrap items-center gap-3 text-sm [&_button]:rounded [&_button]:bg-blue-800 [&_button]:px-3 [&_button]:py-1 [&_button:disabled]:opacity-50">
         <button type="button" disabled={disabled || !source.trim()} onClick={() => props.onRun(source)}>Run script</button>
         <button type="button" disabled={disabled || !source.trim()} onClick={() => void check()}>Check syntax</button>
         <label className="flex items-center gap-2">
@@ -177,7 +177,7 @@ export function PowerShellIde(props: Props) {
         >Debug script</button>
       </div>
       {props.debugging && (
-        <div className="flex flex-wrap gap-3 text-sm">
+        <div className="flex flex-wrap gap-3 text-sm [&_button]:rounded [&_button]:border [&_button]:border-amber-600 [&_button]:px-2 [&_button]:py-1 [&_button:disabled]:opacity-50">
           {debugKeys.map(([label, key]) => (
             <button key={key} type="button" disabled={props.busy} onClick={() => props.onDebugKey(key)}>{label}</button>
           ))}

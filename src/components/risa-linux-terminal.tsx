@@ -387,8 +387,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
           </button>
         ))}
       </div>
-      {profile === "powershell" && (
-        <>
+      <div hidden={profile !== "powershell"}>
           <div className="flex flex-wrap gap-2 px-4 pb-3">
             <button
               type="button"
@@ -399,7 +398,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
               Script editor
             </button>
           </div>
-          {scriptMode && (
+          <div hidden={!scriptMode}>
             <PowerShellIde
               ready={!!session}
               busy={busy}
@@ -409,10 +408,9 @@ export function LinuxTerminal({ active }: { active: boolean }) {
               onCheck={checkScript}
               onDebugKey={(key) => void send("line", key)}
             />
-          )}
+          </div>
           <PowerShellGuide onChoose={chooseCommand} />
-        </>
-      )}
+      </div>
       <p role="status" className="px-4 pb-3 text-xs text-slate-400">
         {error || (session ? "Linux session active" : "Session stopped")}
         {" · " + linuxProfiles[profile].label + " · Network disabled · Five-minute session"}

@@ -27,6 +27,11 @@ test("practical workspace runs safe local exercises", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Debug script" })).toBeDisabled();
   await expect(page.locator('[data-powershell-token="variable"]').first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Save .ps1" })).toBeEnabled();
+  await page.getByRole("button", { name: "Script editor" }).click();
+  await page.getByRole("button", { name: "Script editor" }).click();
+  await expect(page.getByRole("textbox", { name: "PowerShell script" })).toHaveValue(
+    /Get-Square/,
+  );
   await page.getByText("PowerShell command guide").click();
   await page.getByRole("button", { name: "Syntax", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Linux command" })).toHaveValue(
