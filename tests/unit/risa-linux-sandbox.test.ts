@@ -6,6 +6,7 @@ import {
   sandboxConfig,
   signLinuxSession,
   verifyLinuxSession,
+  verifyLinuxSessionDetails,
 } from "@/lib/risa-linux-sandbox";
 
 describe("Linux sandbox session capabilities", () => {
@@ -163,5 +164,20 @@ describe("interactive Linux input", () => {
     expect(isShellInput({ kind: "key", value: "; bad" })).toBe(false);
     expect(isShellInput({ kind: "text", value: "a".repeat(4001) })).toBe(false);
     expect(isShellInput({ kind: "refresh", value: "bad" })).toBe(false);
+  });
+});
+
+describe("Linux environment selection", () => {
+  it("binds the runtime profile to the signed session", () => {
+    const secret = "a-test-secret-that-is-long-enough";
+    const data = {
+      id: "sbx_test",
+      user: "admin",
+      expires: Date.now() + 60_000,
+      profile: "arch",
+    } as const;
+    const token = signLinuxSession(data, secret);
+    expect(verifyLinuxSessionDetails(token, "admin", secret)).toEqual(data);
+    expect(verifyLinuxSessionDetails(token, "other", secret)).toBeNull();
   });
 });
