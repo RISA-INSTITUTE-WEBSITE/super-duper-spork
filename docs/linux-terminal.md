@@ -113,3 +113,17 @@ The IDE is not a full language server; highlighting is lexical and the
 debugger uses the real console debugger rather than a graphical stack view.
 Local script files are not saved to the website. Session files expire with
 the sandbox. Network and administrator restrictions remain unchanged.
+
+### IntelliSense and local project explorer
+
+Ctrl+Space or IntelliSense invokes the native PowerShell CommandCompletion
+API in a separate guest process. Select a result to replace its exact source
+range. It uses installed command and parameter metadata, not the current
+interactive shell's variables or custom functions. Completion can load module
+metadata and runs only in the isolated VM. Auto-check syntax is opt-in and
+debounced by 1.2 seconds while the editor is visible; it does not execute scripts.
+
+Project explorer explicitly saves up to 30 named scripts in browser local
+storage, not the cloud. It survives refresh and session expiry. Use Save .ps1
+for backups. Do not store secrets on shared devices. Clearing browser storage
+removes the project. No changes to the five-minute VM or network policy.

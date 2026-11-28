@@ -9,6 +9,7 @@ import {
   type ShellInput,
 } from "@/lib/risa-linux-interactive";
 import { isLinuxProfile, linuxProfiles, type LinuxProfile } from "@/lib/risa-linux-profiles";
+import { completePowerShellSource, validCompletion } from "@/lib/risa-powershell-completion";
 import { checkPowerShellSource, isPowerShellSource } from "@/lib/risa-powershell-diagnostics";
 import { requireAdminSession } from "@/lib/risa-staff-session";
 import {
@@ -153,6 +154,23 @@ export async function validatePowerShellScript(session: string, source: string) 
   }
   try {
     return { diagnostics: await checkPowerShellSource(config, details.id, source) };
+  } catch (error) {
+    return commandFailure(error);
+  }
+}
+
+export async function suggestPowerShell(session: string, source: string, cursor: number) {
+  const { identity } = await requireAdminSession();
+  const config = await runtimeSandboxConfig();
+  if (!config || typeof session !== "string" || !validCompletion(source, cursor)) {
+    return { error: "Invalid completion request." };
+  }
+  const details = verifyLinuxSessionDetails(session, identity.id, config.secret);
+  if (details?.profile !== "powershell") {
+    return { error: "Start a PowerShell session for IntelliSense." };
+  }
+  try {
+    return { completion: await completePowerShellSource(config, details.id, source, cursor) };
   } catch (error) {
     return commandFailure(error);
   }

@@ -1,18 +1,22 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { exampleScript } from "@/components/risa-powershell-guide";
+import { PowerShellProject } from "@/components/risa-powershell-project";
+import { applyCompletion, type CompletionResult } from "@/lib/risa-powershell-completion";
 import type { ScriptDiagnostic } from "@/lib/risa-powershell-diagnostics";
 import { highlightPowerShell } from "@/lib/risa-powershell-highlight";
 
 type Props = {
   ready: boolean;
+  active: boolean;
   busy: boolean;
   debugging: boolean;
   onRun: (source: string) => void;
   onDebug: (source: string, line: number) => void;
   onCheck: (source: string) => Promise<{ diagnostics?: ScriptDiagnostic[]; error?: string }>;
+  onSuggest: (source: string, cursor: number) => Promise<{ completion?: CompletionResult; error?: string }>;
   onDebugKey: (key: string) => void;
 };
 
@@ -41,6 +45,10 @@ export function PowerShellIde(props: Props) {
   const [diagnostics, setDiagnostics] = useState<ScriptDiagnostic[] | null>(null);
   const [notice, setNotice] = useState("");
   const [checking, setChecking] = useState(false);
+  const [autoCheck, setAutoCheck] = useState(false);
+  const [suggestions, setSuggestions] = useState<CompletionResult | null>(null);
+  const lastChecked = useRef<string | null>(null);
+  const onCheck = props.onCheck;
   const fileInput = useRef<HTMLInputElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   const highlight = useRef<HTMLPreElement>(null);
@@ -53,16 +61,19 @@ export function PowerShellIde(props: Props) {
 
   function change(value: string) {
     setSource(value);
+    setSuggestions(null);
+    lastChecked.current = null;
     setDiagnostics(null);
     setNotice("");
   }
 
-  async function check() {
+  const check = useCallback(async () => {
     setChecking(true);
     setNotice("");
     setDiagnostics(null);
     try {
-      const result = await props.onCheck(source);
+      const result = await onCheck(source);
+      lastChecked.current = source;
       setDiagnostics(result.diagnostics ?? null);
       setNotice(result.error ?? "");
     } catch {
@@ -70,6 +81,46 @@ export function PowerShellIde(props: Props) {
     } finally {
       setChecking(false);
     }
+  }, [source, onCheck]);
+
+  useEffect(() => {
+    if (!autoCheck || !props.active || disabled || !source.trim() || lastChecked.current === source) {
+      return;
+    }
+    const timer = window.setTimeout(() => void check(), 1200);
+    return () => window.clearTimeout(timer);
+  }, [autoCheck, props.active, disabled, source, check]);
+
+  async function suggest() {
+    setChecking(true);
+    setNotice("");
+    setSuggestions(null);
+    try {
+      const result = await props.onSuggest(source, editor.current?.selectionStart ?? source.length);
+      setSuggestions(result.completion ?? null);
+      setNotice(result.error ?? "");
+    } catch {
+      setNotice("Unable to retrieve completions.");
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  function insertSuggestion(text: string) {
+    if (!suggestions) {
+      return;
+    }
+    const value = applyCompletion(source, suggestions, text);
+    if (value.length > 16000) {
+      setNotice("Script length limit reached.");
+      return;
+    }
+    const offset = suggestions.start + text.length;
+    change(value);
+    requestAnimationFrame(() => {
+      editor.current?.focus();
+      editor.current?.setSelectionRange(offset, offset);
+    });
   }
 
   async function openFile(file?: File) {
@@ -110,6 +161,7 @@ export function PowerShellIde(props: Props) {
   return (
     <section aria-label="PowerShell IDE" className="mx-4 mb-4 space-y-3 rounded-lg border border-slate-700 p-3">
       <h3 className="font-bold">PowerShell IDE</h3>
+      <PowerShellProject source={source} onOpen={change} disabled={checking} />
       <div className="flex flex-wrap gap-2 text-xs [&_button]:rounded [&_button]:border [&_button]:border-slate-600 [&_button]:px-2 [&_button]:py-1 [&_button:disabled]:opacity-50">
         <button type="button" disabled={checking} onClick={() => change("")}>New script</button>
         <button type="button" disabled={checking} onClick={() => fileInput.current?.click()}>Open .ps1</button>
@@ -151,6 +203,10 @@ export function PowerShellIde(props: Props) {
             }
           }}
           onKeyDown={(event) => {
+            if (event.ctrlKey && event.code === "Space" && !disabled) {
+              event.preventDefault();
+              void suggest();
+            }
             if (event.ctrlKey && event.key === "Enter" && !disabled && source.trim()) {
               event.preventDefault();
               props.onRun(source);
@@ -176,6 +232,20 @@ export function PowerShellIde(props: Props) {
           onClick={() => props.onDebug(source, breakpoint)}
         >Debug script</button>
       </div>
+      <div className="flex flex-wrap items-center gap-3 text-xs">
+        <button type="button" disabled={disabled} onClick={() => void suggest()} className="rounded border border-slate-600 px-2 py-1 disabled:opacity-50">IntelliSense</button>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={autoCheck} onChange={(event) => setAutoCheck(event.target.checked)}/> Auto-check syntax</label>
+      </div>
+      {suggestions && (
+        <div aria-label="Completion suggestions" className="max-h-48 overflow-auto rounded border border-slate-700 text-xs">
+          {suggestions.matches.length === 0 && <p className="p-2">No matching completions.</p>}
+          {suggestions.matches.map((item, index) => (
+            <button key={index} type="button" disabled={checking} onClick={() => insertSuggestion(item.text)} className="flex w-full justify-between gap-2 p-2 text-left hover:bg-slate-800">
+              <span>{item.label}</span><span className="text-slate-400">{item.kind}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {props.debugging && (
         <div className="flex flex-wrap gap-3 text-sm [&_button]:rounded [&_button]:border [&_button]:border-amber-600 [&_button]:px-2 [&_button]:py-1 [&_button:disabled]:opacity-50">
           {debugKeys.map(([label, key]) => (

@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { diagnosticArguments, isPowerShellSource } from "@/lib/risa-powershell-diagnostics";
 import { highlightPowerShell } from "@/lib/risa-powershell-highlight";
+import { applyCompletion, completionArguments, validCompletion } from "@/lib/risa-powershell-completion";
+import { parseProject, saveProjectScript } from "@/lib/risa-powershell-project";
 import { terminalShortcut } from "@/lib/risa-terminal-shortcuts";
 
 import { isShellInput, shellArguments, shellStartup } from "@/lib/risa-linux-interactive";
@@ -268,5 +270,26 @@ describe("native PowerShell IDE", () => {
     expect(tokens.map((token) => token.kind)).toEqual(
       expect.arrayContaining(["comment", "keyword", "variable", "cmdlet", "number", "string"]),
     );
+  });
+});
+
+describe("PowerShell IntelliSense and local projects", () => {
+  it("uses native completion with a separate cursor and source argument", () => {
+    const source = "Get-ChildItem -Pa";
+    const args = completionArguments(source, source.length);
+    expect(args[0]).toContain("CommandCompletion]::CompleteInput");
+    expect(args[0]).not.toContain(source);
+    expect(args[2]).toBe(source);
+    expect(validCompletion(source, source.length + 1)).toBe(false);
+    expect(applyCompletion(source, { start: 14, length: 3, matches: [] }, "-Path")).toBe(
+      "Get-ChildItem -Path",
+    );
+  });
+
+  it("persists named scripts and replaces them case-insensitively", () => {
+    const scripts = saveProjectScript([], { name: "lesson.ps1", source: "$x=1" });
+    const updated = saveProjectScript(scripts, { name: "Lesson.ps1", source: "$x=2" });
+    expect(parseProject(JSON.stringify(updated))).toEqual([{ name: "Lesson.ps1", source: "$x=2" }]);
+    expect(() => saveProjectScript([], { name: "../bad.ps1", source: "" })).toThrow();
   });
 });

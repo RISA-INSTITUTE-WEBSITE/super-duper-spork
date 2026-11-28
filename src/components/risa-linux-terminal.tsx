@@ -1,11 +1,12 @@
 "use client";
 
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import {
   endLinuxSession,
   runLinuxCommand,
   startLinuxSession,
+  suggestPowerShell,
   updateLinuxShell,
   validatePowerShellScript,
 } from "@/app/workspace/linux-actions";
@@ -237,7 +238,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     }
   }
 
-  async function checkScript(source: string) {
+  const checkScript = useCallback(async (source: string) => {
     if (!session || locked.current) {
       return { error: "Terminal is busy or stopped." };
     }
@@ -250,7 +251,22 @@ export function LinuxTerminal({ active }: { active: boolean }) {
       locked.current = false;
       setBusy(false);
     }
-  }
+  }, [session]);
+
+  const suggestScript = useCallback(async (source: string, cursor: number) => {
+    if (!session || locked.current) {
+      return { error: "Terminal is busy or stopped." };
+    }
+    locked.current = true;
+    setBusy(true);
+    try {
+      await polling.current;
+      return await suggestPowerShell(session, source, cursor);
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }, [session]);
 
   function handleKeys(event: KeyboardEvent<HTMLInputElement>) {
     if (!interactive || busy || !session) {
@@ -400,12 +416,14 @@ export function LinuxTerminal({ active }: { active: boolean }) {
           </div>
           <div hidden={!scriptMode}>
             <PowerShellIde
-              ready={!!session}
+              ready={!!session && profile === "powershell"}
+              active={active && scriptMode && profile === "powershell"}
               busy={busy}
               debugging={!!session && /\[DBG\]:[^\n]*>>\s*$/.test(transcript)}
               onRun={(source) => void send("script", source)}
               onDebug={(source, line) => void send("debug", source, line)}
               onCheck={checkScript}
+              onSuggest={suggestScript}
               onDebugKey={(key) => void send("line", key)}
             />
           </div>
