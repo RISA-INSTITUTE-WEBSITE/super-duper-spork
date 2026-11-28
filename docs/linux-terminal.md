@@ -16,6 +16,8 @@ than executing commands on the Next.js server.
 - Confirm Sandbox usage is available and monitor the project budget.
 
 No sandbox is created until an administrator explicitly starts a session.
+The terminal reports expiry and allows a new session without reloading.
+Switching workspace tabs retains the Linux session and transcript.
 The session expires after five minutes; it uses one vCPU, no ports, no
 network access, no application secrets and no persistent snapshots.
 Every action checks current administrator membership and the server-signed
@@ -45,7 +47,8 @@ false
 
 Verify the created file and directory survive the next command, stdout and
 stderr display, exit status is reported, history works with arrow keys,
-and a second session cannot see the first session's files. Verify a learner
+and a second session cannot see the first session's files. Test cd - across
+commands and recovery when the previous working directory is removed. Verify a learner
 cannot access the workspace or execute its actions.
 
 This first release runs a new Bash process per line: files and the working

@@ -8,17 +8,30 @@ test("practical workspace runs safe local exercises", async ({ page }) => {
   await page.goto("/workspace");
   await page.getByRole("textbox", { name: "Editor" }).fill("print(8 * 5)");
   await page.getByRole("button", { name: "Run", exact: true }).click();
-  await expect(page.locator("pre")).toHaveText("40", { timeout: 190_000 });
+  await expect(page.locator("pre:visible")).toHaveText("40", { timeout: 190_000 });
   await page.getByRole("button", { name: "Linux terminal" }).click();
   await expect(page.getByRole("button", { name: "Start session" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Linux command" })).toBeDisabled();
   await expect(page.getByRole("region", { name: "Linux Terminal" })).toBeVisible();
   await page.getByRole("button", { name: "Database" }).click();
   await page.getByRole("button", { name: "Run exercise", exact: true }).click();
-  await expect(page.locator("pre")).toContainText("2 rows");
+  await expect(page.locator("pre:visible")).toContainText("2 rows");
   await page.getByRole("button", { name: "Physics" }).click();
   await page.getByRole("button", { name: "Run exercise", exact: true }).click();
-  await expect(page.locator("pre")).toHaveText("5");
+  await expect(page.locator("pre:visible")).toHaveText("5");
+});
+
+test("Linux terminal retains its transcript across workspace tabs", async ({ page }) => {
+  await setLabSession(page, "admin");
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Linux terminal" }).click();
+  const terminal = page.getByRole("region", { name: "Linux Terminal" });
+  await terminal.getByRole("button", { name: "Clear output" }).click();
+  await expect(terminal.locator("pre")).toBeEmpty();
+  await page.getByRole("button", { name: "Database" }).click();
+  await expect(terminal).toBeHidden();
+  await page.getByRole("button", { name: "Linux terminal" }).click();
+  await expect(terminal.locator("pre")).toBeEmpty();
 });
 
 test("staff and practical submissions require sign in", async ({ page }) => {
@@ -41,12 +54,12 @@ test("blank programming studio, keyboard shortcut and terminal controls", async 
   await expect(editor).toHaveValue("");
   await editor.fill("print(12 + 7)");
   await page.getByRole("button", { name: "Run", exact: true }).click();
-  await expect(page.locator("pre")).toHaveText("19", { timeout: 190_000 });
+  await expect(page.locator("pre:visible")).toHaveText("19", { timeout: 190_000 });
   await editor.fill("print(12 * 9)");
   await editor.press("Control+Enter");
-  await expect(page.locator("pre")).toHaveText("108", { timeout: 190_000 });
+  await expect(page.locator("pre:visible")).toHaveText("108", { timeout: 190_000 });
   await page.getByRole("button", { name: "Clear output" }).click();
-  await expect(page.locator("pre")).toContainText("Ready.");
+  await expect(page.locator("pre:visible")).toContainText("Ready.");
   await expect(editor).toHaveValue("print(12 * 9)");
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(editor).toHaveValue("");

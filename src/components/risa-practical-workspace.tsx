@@ -31,11 +31,12 @@ export function RisaPracticalWorkspace() {
           </button>
         ))}
       </div>
+      <div hidden={activity.id !== "linux"}>
+        <LinuxTerminal />
+      </div>
       {activity.id === "programming" ? (
         <PythonStudio />
-      ) : activity.id === "linux" ? (
-        <LinuxTerminal />
-      ) : (
+      ) : activity.id === "linux" ? null : (
         <>
           <h2 className="mt-6 text-xl font-bold">{activity.label} workspace</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">{activity.prompt}</p>
