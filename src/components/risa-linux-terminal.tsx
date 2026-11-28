@@ -171,13 +171,35 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     const result = await runLinuxCommand(session, value);
     if ("output" in result) {
       setTranscript((old) =>
-        (old + "\n$ " + value + "\n" + result.output +
-          (result.exitCode ? "\n[Exit " + result.exitCode + "]" : "")).slice(-80_000),
+        (
+          old +
+          "\n$ " +
+          value +
+          "\n" +
+          result.output +
+          (result.exitCode ? "\n[Exit " + result.exitCode + "]" : "")
+        ).slice(-80_000),
       );
       setCommand("");
       setError("");
     } else {
       accept(result);
+    }
+  }
+
+  async function sendArch(kind: ShellInput["kind"], value: string) {
+    if (kind === "line" && value.trim()) {
+      await runArch(value);
+    } else if (kind === "clear") {
+      setTranscript("");
+    }
+  }
+
+  async function sendInteractive(kind: ShellInput["kind"], value: string) {
+    const result = await updateLinuxShell(session, { kind, value });
+    accept(result);
+    if ("output" in result && (kind === "line" || kind === "text")) {
+      setCommand("");
     }
   }
 
@@ -197,17 +219,9 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     try {
       await polling.current;
       if (!interactive) {
-        if (kind === "line" && value.trim()) {
-          await runArch(value);
-        } else if (kind === "clear") {
-          setTranscript("");
-        }
+        await sendArch(kind, value);
       } else {
-        const result = await updateLinuxShell(session, { kind, value });
-        accept(result);
-        if (kind === "line" || kind === "text") {
-          setCommand("");
-        }
+        await sendInteractive(kind, value);
       }
     } catch {
       setError("Connection failed. Check the terminal before retrying.");
@@ -233,7 +247,9 @@ export function LinuxTerminal({ active }: { active: boolean }) {
           className="rounded-md border border-slate-500 bg-slate-900 px-3 py-2 text-sm"
         >
           {Object.entries(linuxProfiles).map(([value, item]) => (
-            <option key={value} value={value}>{item.label}</option>
+            <option key={value} value={value}>
+              {item.label}
+            </option>
           ))}
         </select>
         <button
@@ -269,7 +285,9 @@ export function LinuxTerminal({ active }: { active: boolean }) {
           Refresh
         </button>
       </div>
-      <p className="px-4 pt-3 text-xs text-slate-400">{linuxProfiles[profile].description}</p>
+      <p className="px-4 pt-3 text-xs text-slate-400">
+        {linuxProfiles[profile].description}
+      </p>
       <pre
         ref={consoleRef}
         className="h-96 overflow-auto whitespace-pre p-4 font-mono text-sm text-green-200"

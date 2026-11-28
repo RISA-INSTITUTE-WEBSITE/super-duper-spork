@@ -52,7 +52,10 @@ export async function startLinuxSession(profile: LinuxProfile = "ubuntu") {
       throw error;
     }
     return {
-      session: signLinuxSession({ id, user: identity.id, expires, profile }, config.secret),
+      session: signLinuxSession(
+        { id, user: identity.id, expires, profile },
+        config.secret,
+      ),
       expires,
       output,
     };

@@ -170,7 +170,12 @@ describe("interactive Linux input", () => {
 describe("Linux environment selection", () => {
   it("binds the runtime profile to the signed session", () => {
     const secret = "a-test-secret-that-is-long-enough";
-    const data = { id: "sbx_test", user: "admin", expires: Date.now() + 60_000, profile: "arch" } as const;
+    const data = {
+      id: "sbx_test",
+      user: "admin",
+      expires: Date.now() + 60_000,
+      profile: "arch",
+    } as const;
     const token = signLinuxSession(data, secret);
     expect(verifyLinuxSessionDetails(token, "admin", secret)).toEqual(data);
     expect(verifyLinuxSessionDetails(token, "other", secret)).toBeNull();
