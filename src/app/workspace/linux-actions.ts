@@ -122,6 +122,9 @@ export async function updateLinuxShell(session: string, input: ShellInput) {
   if (!details) {
     return { error: "Session expired. Start a new session.", sessionEnded: true };
   }
+  if (input.kind === "script" && details.profile !== "powershell") {
+    return { error: "Script mode is available in PowerShell." };
+  }
   if (details.profile === "arch") {
     return { error: "Arch Linux uses command mode." };
   }

@@ -8,7 +8,7 @@ import type { LinuxProfile } from "./risa-linux-profiles";
 
 type Config = NonNullable<ReturnType<typeof sandboxConfig>>;
 export type ShellInput = {
-  kind: "line" | "text" | "key" | "refresh" | "clear";
+  kind: "line" | "text" | "key" | "refresh" | "clear" | "script" | "complete";
   value: string;
 };
 
@@ -44,17 +44,21 @@ export function isShellInput(input: unknown): input is ShellInput {
     return false;
   }
   const { kind, value } = input as Partial<ShellInput>;
-  if (typeof value !== "string" || value.length > 4000 || value.includes("\0")) {
+  if (typeof value !== "string" || value.includes("\0")) {
     return false;
   }
-  return validInputKind(kind, value);
+  const limit = kind === "script" ? 16_000 : 4000;
+  return value.length <= limit && validInputKind(kind, value);
 }
 
 function validInputKind(kind: unknown, value: string): boolean {
   switch (kind) {
     case "line":
     case "text":
+    case "complete":
       return true;
+    case "script":
+      return value.trim().length > 0;
     case "key":
       return keys.includes(value);
     case "refresh":
@@ -83,6 +87,15 @@ export function shellStartup(profile: LinuxProfile): string {
   ].join(" ");
 }
 
+function scriptCommand(): string {
+  return [
+    "file=$(mktemp /tmp/risa-script-XXXXXXXX.ps1)",
+    'printf "%s" "$1" > "$file"',
+    send + ' -l -- ". $file"',
+    send + " Enter",
+  ].join(" && ");
+}
+
 export function shellArguments(input: ShellInput): string[] {
   let script: string;
   switch (input.kind) {
@@ -91,6 +104,12 @@ export function shellArguments(input: ShellInput): string[] {
       break;
     case "text":
       script = send + ' -l -- "$1"';
+      break;
+    case "complete":
+      script = send + ' -l -- "$1" && ' + send + " Tab";
+      break;
+    case "script":
+      script = scriptCommand();
       break;
     case "key":
       script = send + ' "$1"';
