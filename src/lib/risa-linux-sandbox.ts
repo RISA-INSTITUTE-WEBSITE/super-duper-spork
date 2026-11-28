@@ -1,8 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { isLinuxProfile, linuxProfiles, type LinuxProfile } from "./risa-linux-profiles";
+
 export const sessionDuration = 300_000;
 
-type LinuxSession = { id: string; user: string; expires: number };
+type LinuxSession = { id: string; user: string; expires: number; profile?: LinuxProfile };
 
 export function signLinuxSession(data: LinuxSession, secret: string): string {
   const payload = Buffer.from(JSON.stringify(data)).toString("base64url");
@@ -16,15 +18,16 @@ function validSession(data: LinuxSession, user: string): boolean {
     Number.isFinite(data.expires) &&
     data.expires > Date.now() &&
     typeof data.id === "string" &&
-    /^[a-zA-Z0-9_-]{1,128}$/.test(data.id)
+    /^[a-zA-Z0-9_-]{1,128}$/.test(data.id) &&
+    (data.profile === undefined || isLinuxProfile(data.profile))
   );
 }
 
-export function verifyLinuxSession(
+export function verifyLinuxSessionDetails(
   value: string,
   user: string,
   secret: string,
-): string | null {
+): LinuxSession | null {
   if (value.length > 1024) {
     return null;
   }
@@ -39,10 +42,18 @@ export function verifyLinuxSession(
       return null;
     }
     const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    return validSession(data, user) ? data.id : null;
+    return validSession(data, user) ? data : null;
   } catch {
     return null;
   }
+}
+
+export function verifyLinuxSession(
+  value: string,
+  user: string,
+  secret: string,
+): string | null {
+  return verifyLinuxSessionDetails(value, user, secret)?.id ?? null;
 }
 
 export function sandboxConfig(requestToken?: string | null) {
@@ -96,10 +107,13 @@ async function request(config: Config, path: string, body: object) {
   return response;
 }
 
-export async function startLinux(config: Config): Promise<string> {
+export async function startLinux(
+  config: Config,
+  profile: LinuxProfile = "ubuntu",
+): Promise<string> {
   const response = await request(config, "/v3/sandboxes", {
     projectId: config.project,
-    image: "vercel/sandbox/universal",
+    image: linuxProfiles[profile].image,
     resources: { vcpus: 1 },
     timeout: sessionDuration,
     persistent: false,

@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 
 import {
   endLinuxSession,
+  runLinuxCommand,
   startLinuxSession,
   updateLinuxShell,
 } from "@/app/workspace/linux-actions";
+import { linuxProfiles, type LinuxProfile } from "@/lib/risa-linux-profiles";
 import type { ShellInput } from "@/lib/risa-linux-interactive";
 
 const keyButtons = [
@@ -33,6 +35,8 @@ function terminalError(result: ShellResult): string {
 }
 
 export function LinuxTerminal({ active }: { active: boolean }) {
+  const [profile, setProfile] = useState<LinuxProfile>("ubuntu");
+  const interactive = linuxProfiles[profile].interactive;
   const [session, setSession] = useState("");
   const [expires, setExpires] = useState(0);
   const [command, setCommand] = useState("");
@@ -60,7 +64,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
   }, [session, expires]);
 
   useEffect(() => {
-    if (!active || !session) {
+    if (!active || !session || !interactive) {
       return;
     }
     let disposed = false;
@@ -96,7 +100,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
       disposed = true;
       window.clearInterval(timer);
     };
-  }, [active, session]);
+  }, [active, session, interactive]);
 
   useEffect(() => {
     if (consoleRef.current) {
@@ -114,7 +118,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     setTranscript("Starting Linux sandbox…");
     try {
       await polling.current;
-      const result = await startLinuxSession();
+      const result = await startLinuxSession(profile);
       if (result.session) {
         setExpires(result.expires);
         setSession(result.session);
@@ -163,6 +167,20 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     }
   }
 
+  async function runArch(value: string) {
+    const result = await runLinuxCommand(session, value);
+    if ("output" in result) {
+      setTranscript((old) =>
+        (old + "\n$ " + value + "\n" + result.output +
+          (result.exitCode ? "\n[Exit " + result.exitCode + "]" : "")).slice(-80_000),
+      );
+      setCommand("");
+      setError("");
+    } else {
+      accept(result);
+    }
+  }
+
   async function send(kind: ShellInput["kind"], value = "") {
     if (!session) {
       if (kind === "clear") {
@@ -178,10 +196,18 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     setBusy(true);
     try {
       await polling.current;
-      const result = await updateLinuxShell(session, { kind, value });
-      accept(result);
-      if (kind === "line" || kind === "text") {
-        setCommand("");
+      if (!interactive) {
+        if (kind === "line" && value.trim()) {
+          await runArch(value);
+        } else if (kind === "clear") {
+          setTranscript("");
+        }
+      } else {
+        const result = await updateLinuxShell(session, { kind, value });
+        accept(result);
+        if (kind === "line" || kind === "text") {
+          setCommand("");
+        }
       }
     } catch {
       setError("Connection failed. Check the terminal before retrying.");
@@ -199,6 +225,17 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     >
       <div className="flex flex-wrap items-center gap-3 border-b border-slate-700 px-4 py-3">
         <h2 className="mr-auto text-lg font-bold">Linux Terminal</h2>
+        <select
+          aria-label="Linux environment"
+          value={profile}
+          disabled={busy || !!session}
+          onChange={(event) => setProfile(event.target.value as LinuxProfile)}
+          className="rounded-md border border-slate-500 bg-slate-900 px-3 py-2 text-sm"
+        >
+          {Object.entries(linuxProfiles).map(([value, item]) => (
+            <option key={value} value={value}>{item.label}</option>
+          ))}
+        </select>
         <button
           type="button"
           disabled={busy || !!session}
@@ -225,13 +262,14 @@ export function LinuxTerminal({ active }: { active: boolean }) {
         </button>
         <button
           type="button"
-          disabled={busy || !session}
+          disabled={busy || !session || !interactive}
           onClick={() => void send("refresh")}
           className="rounded-md border border-slate-500 px-3 py-2 text-sm disabled:opacity-50"
         >
           Refresh
         </button>
       </div>
+      <p className="px-4 pt-3 text-xs text-slate-400">{linuxProfiles[profile].description}</p>
       <pre
         ref={consoleRef}
         className="h-96 overflow-auto whitespace-pre p-4 font-mono text-sm text-green-200"
@@ -266,7 +304,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
         </button>
         <button
           type="button"
-          disabled={busy || !session || !command}
+          disabled={busy || !session || !command || !interactive}
           onClick={() => void send("text", command)}
           className="rounded-md bg-slate-700 px-3 py-2 disabled:opacity-50"
         >
@@ -278,7 +316,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
           <button
             key={key}
             type="button"
-            disabled={busy || !session}
+            disabled={busy || !session || !interactive}
             onClick={() => void send("key", key)}
             className="rounded border border-slate-600 px-2 py-1 text-xs disabled:opacity-50"
           >
@@ -287,8 +325,8 @@ export function LinuxTerminal({ active }: { active: boolean }) {
         ))}
       </div>
       <p role="status" className="px-4 pb-3 text-xs text-slate-400">
-        {error || (session ? "Interactive Bash session active" : "Session stopped")}
-        {" · Ubuntu · Network disabled · Five-minute session"}
+        {error || (session ? "Linux session active" : "Session stopped")}
+        {" · " + linuxProfiles[profile].label + " · Network disabled · Five-minute session"}
       </p>
     </section>
   );

@@ -8,6 +8,7 @@ import {
   isShellInput,
   type ShellInput,
 } from "@/lib/risa-linux-interactive";
+import { isLinuxProfile, linuxProfiles, type LinuxProfile } from "@/lib/risa-linux-profiles";
 import { requireAdminSession } from "@/lib/risa-staff-session";
 import {
   executeLinux,
@@ -18,6 +19,7 @@ import {
   startLinux,
   stopLinux,
   verifyLinuxSession,
+  verifyLinuxSessionDetails,
 } from "@/lib/risa-linux-sandbox";
 
 async function runtimeSandboxConfig() {
@@ -25,8 +27,11 @@ async function runtimeSandboxConfig() {
   return sandboxConfig(requestHeaders.get("x-vercel-oidc-token"));
 }
 
-export async function startLinuxSession() {
+export async function startLinuxSession(profile: LinuxProfile = "ubuntu") {
   const { identity } = await requireAdminSession();
+  if (!isLinuxProfile(profile)) {
+    return { error: "Invalid Linux environment." };
+  }
   const config = await runtimeSandboxConfig();
   if (!config) {
     return {
@@ -36,16 +41,18 @@ export async function startLinuxSession() {
   }
   try {
     const expires = Date.now() + sessionDuration;
-    const id = await startLinux(config);
+    const id = await startLinux(config, profile);
     let output: string;
     try {
-      output = await initializeLinuxShell(config, id);
+      output = linuxProfiles[profile].interactive
+        ? await initializeLinuxShell(config, id)
+        : "Arch Linux ready. Enter a non-interactive Bash command.";
     } catch (error) {
       await stopLinux(config, id).catch(() => undefined);
       throw error;
     }
     return {
-      session: signLinuxSession({ id, user: identity.id, expires }, config.secret),
+      session: signLinuxSession({ id, user: identity.id, expires, profile }, config.secret),
       expires,
       output,
     };
@@ -79,15 +86,18 @@ export async function runLinuxCommand(session: string, command: string) {
   ) {
     return { error: "Invalid command or session." };
   }
-  const id = verifyLinuxSession(session, identity.id, config.secret);
-  if (!id) {
+  const details = verifyLinuxSessionDetails(session, identity.id, config.secret);
+  if (!details) {
     return {
       error: "Session expired or invalid. Start a new Linux session.",
       sessionEnded: true,
     };
   }
+  if (details.profile !== "arch") {
+    return { error: "Use the interactive terminal for Ubuntu." };
+  }
   try {
-    return await executeLinux(config, id, command);
+    return await executeLinux(config, details.id, command);
   } catch (error) {
     return commandFailure(error);
   }
@@ -102,10 +112,14 @@ export async function updateLinuxShell(session: string, input: ShellInput) {
   if (typeof session !== "string" || !isShellInput(input)) {
     return { error: "Invalid terminal input." };
   }
-  const id = verifyLinuxSession(session, identity.id, config.secret);
-  if (!id) {
+  const details = verifyLinuxSessionDetails(session, identity.id, config.secret);
+  if (!details) {
     return { error: "Session expired. Start a new session.", sessionEnded: true };
   }
+  if (details.profile === "arch") {
+    return { error: "Arch Linux uses command mode." };
+  }
+  const id = details.id;
   try {
     return await interactLinuxShell(config, id, input);
   } catch (error) {

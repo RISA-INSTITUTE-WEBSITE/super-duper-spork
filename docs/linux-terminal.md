@@ -50,3 +50,14 @@ online package installation are intentionally unavailable. This screen is a
 plain-text PTY snapshot, not a full ANSI terminal emulator: colours, mouse
 events, some key combinations and screen fidelity are limited. No finite Linux
 installation contains every possible command.
+
+## Linux environments
+
+Ubuntu interactive is the default profile. Arch Linux command mode uses the
+verified Vercel managed Arch image. The image includes Bash and pacman but
+not tmux, nano or vim. It runs one Bash command per request, with persistent
+files and working directory, not persistent variables or interactive programs.
+Try `pacman -Q bash`, `pacman -Qi bash` and `cat /etc/os-release`.
+Both environments run sandbox-init as PID 1, so systemd services cannot be
+practised as on a full Linux VM. Rocky Linux/Fedora and DNF are not yet
+available. A separately provisioned full VM is required for systemd lessons.

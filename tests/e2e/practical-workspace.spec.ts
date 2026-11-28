@@ -11,6 +11,11 @@ test("practical workspace runs safe local exercises", async ({ page }) => {
   await expect(page.locator("pre:visible")).toHaveText("40", { timeout: 190_000 });
   await page.getByRole("button", { name: "Linux terminal" }).click();
   await expect(page.getByRole("button", { name: "Start session" })).toBeVisible();
+  const environment = page.getByRole("combobox", { name: "Linux environment" });
+  await expect(environment).toHaveValue("ubuntu");
+  await environment.selectOption("arch");
+  await expect(page.getByText(/offline package inspection/)).toBeVisible();
+  await environment.selectOption("ubuntu");
   await expect(page.getByRole("textbox", { name: "Linux command" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Ctrl+C" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Send text" })).toBeDisabled();
