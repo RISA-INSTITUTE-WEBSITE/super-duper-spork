@@ -54,6 +54,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
   const [transcript, setTranscript] = useState("Start an isolated Linux session.");
   const [error, setError] = useState("");
   const [testOutput, setTestOutput] = useState("");
+  const [gitNotice, setGitNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const polling = useRef<Promise<void> | null>(null);
@@ -314,7 +315,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
         accept(await restorePowerShellGit(session));
       } else {
         const result = await backupPowerShellGit(session);
-        setError(result.saved ? "Committed Git history backed up." : (result.error ?? "Git backup failed."));
+        setGitNotice(result.saved ? "Committed Git history backed up." : (result.error ?? "Git backup failed."));
       }
     });
   }
@@ -492,6 +493,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
               onDebugKey={(key) => void send("line", key)}
             />
           </div>
+          {gitNotice && <p role="status" className="mx-4 mb-3 text-xs text-slate-300">{gitNotice}</p>}
           {testOutput && <div role="status" aria-label="Test results" className="mx-4 mb-3 whitespace-pre-wrap rounded border border-slate-600 p-3 font-mono text-xs">{testOutput}</div>}
           <PowerShellGuide onChoose={chooseCommand} />
       </div>
