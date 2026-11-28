@@ -6,6 +6,7 @@ import { exampleScript } from "@/components/risa-powershell-guide";
 import { PowerShellProject } from "@/components/risa-powershell-project";
 import { applyCompletion, type CompletionResult } from "@/lib/risa-powershell-completion-types";
 import type { ScriptDiagnostic } from "@/lib/risa-powershell-diagnostics";
+import type { ProjectScript } from "@/lib/risa-powershell-project";
 import { highlightPowerShell } from "@/lib/risa-powershell-highlight";
 
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
   onDebug: (source: string, line: number) => void;
   onCheck: (source: string) => Promise<{ diagnostics?: ScriptDiagnostic[]; error?: string }>;
   onSuggest: (source: string, cursor: number) => Promise<{ completion?: CompletionResult; error?: string }>;
+  onProject: (scripts: ProjectScript[], entry: string, run: boolean) => void;
   onDebugKey: (key: string) => void;
 };
 
@@ -162,7 +164,13 @@ export function PowerShellIde(props: Props) {
   return (
     <section aria-label="PowerShell IDE" className="mx-4 mb-4 space-y-3 rounded-lg border border-slate-700 p-3">
       <h3 className="font-bold">PowerShell IDE</h3>
-      <PowerShellProject source={source} onOpen={change} disabled={checking} />
+      <PowerShellProject
+        source={source}
+        onOpen={change}
+        disabled={checking || props.busy || props.debugging}
+        ready={props.ready}
+        onExecute={props.onProject}
+      />
       <div className="flex flex-wrap gap-2 text-xs [&_button]:rounded [&_button]:border [&_button]:border-slate-600 [&_button]:px-2 [&_button]:py-1 [&_button:disabled]:opacity-50">
         <button type="button" disabled={checking} onClick={() => change("")}>New script</button>
         <button type="button" disabled={checking} onClick={() => fileInput.current?.click()}>Open .ps1</button>
