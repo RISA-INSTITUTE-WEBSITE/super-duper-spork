@@ -37,7 +37,7 @@ export function RisaPracticalWorkspace() {
       </div>
       {linuxOpened && (
         <div hidden={activity.id !== "linux"}>
-          <LinuxTerminal />
+          <LinuxTerminal active={activity.id === "linux"} />
         </div>
       )}
       {activity.id === "programming" ? (

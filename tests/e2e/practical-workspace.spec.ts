@@ -12,6 +12,8 @@ test("practical workspace runs safe local exercises", async ({ page }) => {
   await page.getByRole("button", { name: "Linux terminal" }).click();
   await expect(page.getByRole("button", { name: "Start session" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Linux command" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Ctrl+C" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Send text" })).toBeDisabled();
   await expect(page.getByRole("region", { name: "Linux Terminal" })).toBeVisible();
   await page.getByRole("button", { name: "Database" }).click();
   await page.getByRole("button", { name: "Run exercise", exact: true }).click();

@@ -132,9 +132,13 @@ const shell = [
 ].join("\n");
 
 export async function executeLinux(config: Config, id: string, command: string) {
+  return runSandboxBash(config, id, [shell, "risa-terminal", command]);
+}
+
+export async function runSandboxBash(config: Config, id: string, args: string[]) {
   const response = await request(config, "/v2/sandboxes/sessions/" + id + "/cmd", {
     command: "bash",
-    args: ["-c", shell, "risa-terminal", command],
+    args: ["-c", ...args],
     env: { TERM: "dumb" },
     sudo: false,
     wait: true,

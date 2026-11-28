@@ -1,58 +1,52 @@
-# Real Linux terminal (administrator preview)
+# Interactive Linux terminal (administrator preview)
 
 Open Administration Centre → Labs → Practical Workspace → Linux terminal.
-Start a session, enter Bash commands, and press Enter. The terminal uses
-Vercel Sandbox REST endpoints to create an ephemeral Linux microVM rather
-than executing commands on the Next.js server.
+Start a session. The terminal runs a real, persistent interactive Bash shell in
+a disposable Vercel Linux microVM using tmux as a PTY backend.
+
+Enter commands or responses using Run / Enter. Send text types without pressing
+Enter (useful in editors). Use the key buttons for Escape, Ctrl+C, Ctrl+D,
+arrows and other interactive controls. The plain-text screen refreshes while
+the terminal is visible. Long-running commands do not block input.
 
 ## Deployment prerequisites
 
-- Enable Vercel OIDC for the RISA project; the server reads the function's
-  x-vercel-oidc-token request header at runtime, with VERCEL_OIDC_TOKEN as
-  the local-development fallback, and uses its project/owner claims.
-- Configure a server-only RISA_LINUX_SESSION_SECRET (at least 32 characters,
-  generated randomly) in the appropriate deployment environments. Never use
-  a NEXT_PUBLIC variable or commit it.
-- Confirm Sandbox usage is available and monitor the project budget.
+- Enable Vercel OIDC for the RISA project and configure the server-only
+  RISA_LINUX_SESSION_SECRET in the target deployment environment.
+- Confirm Sandbox availability and monitor usage.
 
-No sandbox is created until an administrator explicitly starts a session.
-The terminal reports expiry and allows a new session without reloading.
-Switching workspace tabs retains the Linux session and transcript.
-The session expires after five minutes; it uses one vCPU, no ports, no
-network access, no application secrets and no persistent snapshots.
-Every action checks current administrator membership and the server-signed
-session capability binds the VM to that administrator. Commands time out
-after ten seconds; output is truncated at 24,000 characters. Commands start
-in the provider-selected working directory (for example /vercel), not a
-hard-coded path that may not exist in the runtime image. End session
-stops the VM; leaving the page relies on automatic expiry.
+Each session is administrator-authorized, one vCPU, five minutes, no external
+network, no exposed ports, no application secrets and no persistent snapshots.
+The browser never receives a Vercel credential. Ending the session discards
+its files and processes. The VM also expires automatically.
 
-## Smoke test on a configured preview
+## Verification
 
-Run these commands one at a time:
+On a fresh session run these commands individually:
 
 ```bash
-uname -a
 pwd
 mkdir practice
 cd practice
-echo "RISA" > lesson.txt
+echo RISA > lesson.txt
 cat lesson.txt
-ls -la
-pwd
-cd ..
-printf 'one\ntwo\n' | wc -l
-false
+export RISA_TEST=42
+echo "$RISA_TEST"
+alias hello='echo Hello'
+hello
+read -r -p "Name: " name
+echo "$name"
+python3 -q
 ```
 
-Verify the created file and directory survive the next command, stdout and
-stderr display, exit status is reported, history works with arrow keys,
-and a second session cannot see the first session's files. Test cd - across
-commands and recovery when the previous working directory is removed. Verify a learner
-cannot access the workspace or execute its actions.
+Respond to the read prompt before continuing. In Python, enter print(6*7),
+then use Ctrl+D. Try vim or nano with Send text and the editor key buttons,
+top with q, and a long-running command with Ctrl+C.
 
-This first release runs a new Bash process per line: files and the working
-directory persist within a VM, but shell variables/functions and interactive
-TTY applications do not. Package installation and internet exercises are
-not supported with network disabled. The previous simulated exercise helper
-remains for existing assessment compatibility.
+The current image is Ubuntu, not Fedora or CentOS. Installed Linux commands
+run with their real behavior. DNF, YUM and systemctl are not present in the
+tested image; PID 1 is sandbox-init, not systemd. External networking and
+online package installation are intentionally unavailable. This screen is a
+plain-text PTY snapshot, not a full ANSI terminal emulator: colours, mouse
+events, some key combinations and screen fidelity are limited. No finite Linux
+installation contains every possible command.
