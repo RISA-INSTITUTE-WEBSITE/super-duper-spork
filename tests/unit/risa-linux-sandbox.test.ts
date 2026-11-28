@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { diagnosticArguments, isPowerShellSource } from "@/lib/risa-powershell-diagnostics";
+import { highlightPowerShell } from "@/lib/risa-powershell-highlight";
+import { completionArguments, validCompletion } from "@/lib/risa-powershell-completion";
+import { applyCompletion } from "@/lib/risa-powershell-completion-types";
+import { parseProject, saveProjectScript } from "@/lib/risa-powershell-project";
 import { terminalShortcut } from "@/lib/risa-terminal-shortcuts";
 
 import { isShellInput, shellArguments, shellStartup } from "@/lib/risa-linux-interactive";
@@ -235,5 +240,57 @@ describe("PowerShell script editor and shortcuts", () => {
     expect(terminalShortcut({ ...event, key: "ArrowLeft" }, false)).toBeNull();
     expect(terminalShortcut({ ...event, ctrlKey: true, key: "c" }, true)).toBe("C-c");
     expect(terminalShortcut({ ...event, ctrlKey: true, key: "c" }, false)).toBeNull();
+  });
+});
+
+describe("native PowerShell IDE", () => {
+  it("parses literal source without executing it", () => {
+    const source = "$x = 1\nWrite-Output $x";
+    const args = diagnosticArguments(source);
+    expect(args[0]).toContain("Parser]::ParseFile");
+    expect(args[0]).not.toContain(source);
+    expect(args[2]).toBe(source);
+    expect(isPowerShellSource("a".repeat(16001))).toBe(false);
+  });
+
+  it("validates breakpoint lines and passes the script separately", () => {
+    const input = { kind: "debug", value: "$x=1\n$x", line: 2 } as const;
+    expect(isShellInput(input)).toBe(true);
+    expect(isShellInput({ ...input, line: 3 })).toBe(false);
+    expect(isShellInput({ ...input, line: 1.5 })).toBe(false);
+    const args = shellArguments(input);
+    expect(args[0]).toContain("Set-PSBreakpoint");
+    expect(args[2]).toBe(input.value);
+    expect(args[3]).toBe("2");
+  });
+
+  it("highlights common syntax while preserving the entire source", () => {
+    const source = "# demo\nfunction Get-Square { $n = 2; Write-Output 'hi' }";
+    const tokens = highlightPowerShell(source);
+    expect(tokens.map((token) => token.text).join("")).toBe(source);
+    expect(tokens.map((token) => token.kind)).toEqual(
+      expect.arrayContaining(["comment", "keyword", "variable", "cmdlet", "number", "string"]),
+    );
+  });
+});
+
+describe("PowerShell IntelliSense and local projects", () => {
+  it("uses native completion with a separate cursor and source argument", () => {
+    const source = "Get-ChildItem -Pa";
+    const args = completionArguments(source, source.length);
+    expect(args[0]).toContain("CommandCompletion]::CompleteInput");
+    expect(args[0]).not.toContain(source);
+    expect(args[2]).toBe(source);
+    expect(validCompletion(source, source.length + 1)).toBe(false);
+    expect(applyCompletion(source, { start: 14, length: 3, matches: [] }, "-Path")).toBe(
+      "Get-ChildItem -Path",
+    );
+  });
+
+  it("persists named scripts and replaces them case-insensitively", () => {
+    const scripts = saveProjectScript([], { name: "lesson.ps1", source: "$x=1" });
+    const updated = saveProjectScript(scripts, { name: "Lesson.ps1", source: "$x=2" });
+    expect(parseProject(JSON.stringify(updated))).toEqual([{ name: "Lesson.ps1", source: "$x=2" }]);
+    expect(() => saveProjectScript([], { name: "../bad.ps1", source: "" })).toThrow();
   });
 });

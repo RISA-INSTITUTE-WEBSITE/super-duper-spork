@@ -96,3 +96,34 @@ With an empty local box, arrows and Ctrl+C / Ctrl+D / Ctrl+L / Ctrl+R / Ctrl+Z
 send terminal keys. Use the on-screen controls for other combinations.
 The command guide inserts editable native examples. Get-Command -Syntax uses
 installed command metadata; Get-Help may provide partial offline help only.
+
+### PowerShell IDE
+
+Script editor now offers a highlighted editor, local .ps1 import/export, native
+parser diagnostics and a line breakpoint debugger. Check syntax uses the
+actual System.Management.Automation.Language.Parser in a separate guest
+process: it parses only and does not evaluate the script. Diagnostics show
+up to 30 errors with line and column. Requires an active PowerShell session.
+
+Choose a breakpoint line, then Debug script at the idle PowerShell prompt.
+When the native [DBG] prompt appears, use step into/over/out, Continue,
+Call stack or Stop debug. Inspect variables by entering expressions at the
+terminal prompt. Breakpoints are bound to the unique temporary script file.
+The IDE is not a full language server; highlighting is lexical and the
+debugger uses the real console debugger rather than a graphical stack view.
+Local script files are not saved to the website. Session files expire with
+the sandbox. Network and administrator restrictions remain unchanged.
+
+### IntelliSense and local project explorer
+
+Ctrl+Space or IntelliSense invokes the native PowerShell CommandCompletion
+API in a separate guest process. Select a result to replace its exact source
+range. It uses installed command and parameter metadata, not the current
+interactive shell's variables or custom functions. Completion can load module
+metadata and runs only in the isolated VM. Auto-check syntax is opt-in and
+debounced by 1.2 seconds while the editor is visible; it does not execute scripts.
+
+Project explorer explicitly saves up to 30 named scripts in browser local
+storage, not the cloud. It survives refresh and session expiry. Use Save .ps1
+for backups. Do not store secrets on shared devices. Clearing browser storage
+removes the project. No changes to the five-minute VM or network policy.

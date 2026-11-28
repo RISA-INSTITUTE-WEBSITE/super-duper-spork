@@ -23,6 +23,15 @@ test("practical workspace runs safe local exercises", async ({ page }) => {
     /Get-Square/,
   );
   await expect(page.getByRole("button", { name: "Run script" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Check syntax" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Debug script" })).toBeDisabled();
+  await expect(page.locator('[data-powershell-token="variable"]').first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save .ps1" })).toBeEnabled();
+  await page.getByRole("button", { name: "Script editor" }).click();
+  await page.getByRole("button", { name: "Script editor" }).click();
+  await expect(page.getByRole("textbox", { name: "PowerShell script" })).toHaveValue(
+    /Get-Square/,
+  );
   await page.getByText("PowerShell command guide").click();
   await page.getByRole("button", { name: "Syntax", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Linux command" })).toHaveValue(
@@ -47,11 +56,11 @@ test("Linux terminal retains its transcript across workspace tabs", async ({ pag
   await page.getByRole("button", { name: "Linux terminal" }).click();
   const terminal = page.getByRole("region", { name: "Linux Terminal" });
   await terminal.getByRole("button", { name: "Clear output" }).click();
-  await expect(terminal.locator("pre")).toBeEmpty();
+  await expect(terminal.locator("pre:visible")).toBeEmpty();
   await page.getByRole("button", { name: "Database" }).click();
   await expect(terminal).toBeHidden();
   await page.getByRole("button", { name: "Linux terminal" }).click();
-  await expect(terminal.locator("pre")).toBeEmpty();
+  await expect(terminal.locator("pre:visible")).toBeEmpty();
 });
 
 test("staff and practical submissions require sign in", async ({ page }) => {
@@ -206,7 +215,7 @@ test("terminal prompts sequentially, echoes responses and preserves live Python 
   await page.goto("/workspace");
   const editor = page.getByRole("textbox", { name: "Editor" });
   const terminal = page.getByRole("region", { name: "Terminal" });
-  const transcript = terminal.locator("pre");
+  const transcript = terminal.locator("pre:visible");
   const input = terminal.getByRole("textbox", { name: "Terminal input" });
   await editor.fill(
     'print("Starting")\nbill = float(input("Bill: "))\ntip = float(input("Tip: "))\npeople = int(input("People: "))\nprint(f"Each: {bill * (1 + tip / 100) / people:.2f}")',
@@ -298,4 +307,26 @@ test("Python prewarms before Run and reuses the interpreter for subsequent comma
   await expect(terminal).toHaveText("42");
   await expect(status).toContainText(initial);
   await expect(status).toContainText(/Last run \d+ ms/);
+});
+
+test("PowerShell project stores named scripts across reloads", async ({ page }) => {
+  await setLabSession(page, "admin");
+  await page.goto("/workspace");
+  async function openIde() {
+    await page.getByRole("button", { name: "Linux terminal" }).click();
+    await page.getByRole("combobox", { name: "Linux environment" }).selectOption("powershell");
+    await page.getByRole("button", { name: "Script editor" }).click();
+    await page.getByText("Project explorer", { exact: true }).click();
+  }
+  await openIde();
+  await page.getByRole("textbox", { name: "PowerShell script" }).fill("Write-Output 'RISA'");
+  await page.getByRole("textbox", { name: "Script filename" }).fill("lesson.ps1");
+  await page.getByRole("button", { name: "Save to project" }).click();
+  await page.reload();
+  await openIde();
+  await page.getByRole("button", { name: "lesson.ps1", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "PowerShell script" })).toHaveValue(
+    "Write-Output 'RISA'",
+  );
+  await expect(page.getByRole("button", { name: "IntelliSense" })).toBeDisabled();
 });

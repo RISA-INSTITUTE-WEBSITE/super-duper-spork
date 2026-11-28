@@ -9,6 +9,8 @@ import {
   type ShellInput,
 } from "@/lib/risa-linux-interactive";
 import { isLinuxProfile, linuxProfiles, type LinuxProfile } from "@/lib/risa-linux-profiles";
+import { completePowerShellSource, validCompletion } from "@/lib/risa-powershell-completion";
+import { checkPowerShellSource, isPowerShellSource } from "@/lib/risa-powershell-diagnostics";
 import { requireAdminSession } from "@/lib/risa-staff-session";
 import {
   executeLinux,
@@ -122,7 +124,7 @@ export async function updateLinuxShell(session: string, input: ShellInput) {
   if (!details) {
     return { error: "Session expired. Start a new session.", sessionEnded: true };
   }
-  if (input.kind === "script" && details.profile !== "powershell") {
+  if (["script", "debug"].includes(input.kind) && details.profile !== "powershell") {
     return { error: "Script mode is available in PowerShell." };
   }
   if (details.profile === "arch") {
@@ -137,6 +139,40 @@ export async function updateLinuxShell(session: string, input: ShellInput) {
       await stopLinux(config, id).catch(() => undefined);
     }
     return result;
+  }
+}
+
+export async function validatePowerShellScript(session: string, source: string) {
+  const { identity } = await requireAdminSession();
+  const config = await runtimeSandboxConfig();
+  if (!config || typeof session !== "string" || !isPowerShellSource(source)) {
+    return { error: "Invalid script or session." };
+  }
+  const details = verifyLinuxSessionDetails(session, identity.id, config.secret);
+  if (details?.profile !== "powershell") {
+    return { error: "Start a PowerShell session to check syntax." };
+  }
+  try {
+    return { diagnostics: await checkPowerShellSource(config, details.id, source) };
+  } catch (error) {
+    return commandFailure(error);
+  }
+}
+
+export async function suggestPowerShell(session: string, source: string, cursor: number) {
+  const { identity } = await requireAdminSession();
+  const config = await runtimeSandboxConfig();
+  if (!config || typeof session !== "string" || !validCompletion(source, cursor)) {
+    return { error: "Invalid completion request." };
+  }
+  const details = verifyLinuxSessionDetails(session, identity.id, config.secret);
+  if (details?.profile !== "powershell") {
+    return { error: "Start a PowerShell session for IntelliSense." };
+  }
+  try {
+    return { completion: await completePowerShellSource(config, details.id, source, cursor) };
+  } catch (error) {
+    return commandFailure(error);
   }
 }
 
