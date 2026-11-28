@@ -13,6 +13,9 @@ import { completePowerShellSource, validCompletion } from "@/lib/risa-powershell
 import { checkPowerShellSource, isPowerShellSource } from "@/lib/risa-powershell-diagnostics";
 import { validProjectRun, type ProjectScript } from "@/lib/risa-powershell-project";
 import { runPowerShellProject } from "@/lib/risa-powershell-project-run";
+import { exportGitBundle, restoreGitBundle, validGitBundle } from "@/lib/risa-powershell-git";
+import { runPowerShellTests } from "@/lib/risa-powershell-test-run";
+import { requestStudentBackend } from "@/lib/student-auth-api";
 import { requireAdminSession } from "@/lib/risa-staff-session";
 import {
   executeLinux,
@@ -200,6 +203,69 @@ export async function executePowerShellProject(
   }
   try {
     return await runPowerShellProject(config, details.id, scripts, entry, run);
+  } catch (error) {
+    return commandFailure(error);
+  }
+}
+
+async function powerShellContext(session: string) {
+  const { token, identity } = await requireAdminSession();
+  const config = await runtimeSandboxConfig();
+  const details = config && typeof session === "string"
+    ? verifyLinuxSessionDetails(session, identity.id, config.secret)
+    : null;
+  if (!config || details?.profile !== "powershell") {
+    return null;
+  }
+  return { token, identity, config, id: details.id };
+}
+
+export async function backupPowerShellGit(session: string) {
+  const ctx = await powerShellContext(session);
+  if (!ctx) {
+    return { error: "Start a PowerShell session first." };
+  }
+  try {
+    const bundle = await exportGitBundle(ctx.config, ctx.id);
+    const response = await requestStudentBackend(ctx.token, "/rest/v1/risa_powershell_git_backups?on_conflict=owner_id", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify({ owner_id: ctx.identity.id, bundle, updated_at: new Date().toISOString() }),
+    });
+    return response?.ok ? { saved: true } : { error: "Git cloud backup failed." };
+  } catch (error) {
+    return commandFailure(error);
+  }
+}
+
+export async function restorePowerShellGit(session: string) {
+  const ctx = await powerShellContext(session);
+  if (!ctx) {
+    return { error: "Start a PowerShell session first." };
+  }
+  try {
+    const response = await requestStudentBackend(ctx.token, "/rest/v1/risa_powershell_git_backups?select=bundle&owner_id=eq." + encodeURIComponent(ctx.identity.id));
+    if (!response?.ok) {
+      return { error: "Git cloud backup could not be read." };
+    }
+    const rows = await response.json();
+    const bundle: unknown = rows[0]?.bundle;
+    if (!validGitBundle(bundle)) {
+      return { error: "No valid Git backup exists." };
+    }
+    return await restoreGitBundle(ctx.config, ctx.id, bundle);
+  } catch (error) {
+    return commandFailure(error);
+  }
+}
+
+export async function testPowerShellProject(session: string, scripts: ProjectScript[], entry: string) {
+  const ctx = await powerShellContext(session);
+  if (!ctx || !validProjectRun(scripts, entry) || !entry.toLowerCase().endsWith(".tests.ps1")) {
+    return { error: "Choose a saved .Tests.ps1 script in an active PowerShell session." };
+  }
+  try {
+    return await runPowerShellTests(ctx.config, ctx.id, scripts, entry);
   } catch (error) {
     return commandFailure(error);
   }

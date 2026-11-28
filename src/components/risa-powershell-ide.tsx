@@ -18,6 +18,8 @@ type Props = {
   onDebug: (source: string, line: number) => void;
   onCheck: (source: string) => Promise<{ diagnostics?: ScriptDiagnostic[]; error?: string }>;
   onSuggest: (source: string, cursor: number) => Promise<{ completion?: CompletionResult; error?: string }>;
+  onTest: (scripts: ProjectScript[], entry: string) => void;
+  onGit: (restore: boolean) => void;
   onProject: (scripts: ProjectScript[], entry: string, run: boolean) => void;
   onDebugKey: (key: string) => void;
 };
@@ -170,6 +172,8 @@ export function PowerShellIde(props: Props) {
         disabled={checking || props.busy || props.debugging}
         ready={props.ready}
         onExecute={props.onProject}
+        onTest={props.onTest}
+        onGit={props.onGit}
       />
       <div className="flex flex-wrap gap-2 text-xs [&_button]:rounded [&_button]:border [&_button]:border-slate-600 [&_button]:px-2 [&_button]:py-1 [&_button:disabled]:opacity-50">
         <button type="button" disabled={checking} onClick={() => change("")}>New script</button>

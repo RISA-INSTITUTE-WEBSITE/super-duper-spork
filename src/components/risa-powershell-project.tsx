@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { loadCloudPowerShellProject, saveCloudPowerShellProject } from "@/app/workspace/powershell-project-actions";
+import { loadCloudPowerShellProject, saveCloudPowerShellProject, syncCloudPowerShellProject } from "@/app/workspace/powershell-project-actions";
 
 import {
   parseProject,
@@ -17,11 +17,15 @@ export function PowerShellProject({
   disabled,
   ready,
   onExecute,
+  onTest,
+  onGit,
 }: {
   source: string;
   onOpen: (source: string) => void;
   disabled: boolean;
   ready: boolean;
+  onTest: (scripts: ProjectScript[], entry: string) => void;
+  onGit: (restore: boolean) => void;
   onExecute: (scripts: ProjectScript[], entry: string, run: boolean) => void;
 }) {
   const [name, setName] = useState("main.ps1");
@@ -29,6 +33,8 @@ export function PowerShellProject({
   const [notice, setNotice] = useState("");
   const [syncing, setSyncing] = useState(false);
   const [entry, setEntry] = useState("");
+  const [autoSync, setAutoSync] = useState(false);
+  const [revision, setRevision] = useState<string | null>(null);
 
   function load() {
     try {
@@ -44,10 +50,57 @@ export function PowerShellProject({
     setScripts(next);
   }
 
+  async function sync(next: ProjectScript[]) {
+    if (!autoSync) {
+      return;
+    }
+    setSyncing(true);
+    try {
+      const result = await syncCloudPowerShellProject(next, revision);
+      if (result.revision) {
+        setRevision(result.revision);
+        setNotice("Local and cloud project saved.");
+      } else {
+        setAutoSync(false);
+        setNotice(result.error ?? "Sync stopped.");
+      }
+    } catch {
+      setAutoSync(false);
+      setNotice("Sync stopped. Local changes retained.");
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  async function enableSync() {
+    if (autoSync) {
+      setAutoSync(false);
+      return;
+    }
+    setSyncing(true);
+    try {
+      const result = await loadCloudPowerShellProject();
+      const local = parseProject(localStorage.getItem(projectStorageKey));
+      if (!result.scripts || JSON.stringify(result.scripts) !== JSON.stringify(local)) {
+        setNotice("Cloud and local projects differ. Back up or restore before enabling sync.");
+        return;
+      }
+      setRevision(result.revision ?? null);
+      setAutoSync(true);
+      setNotice("Sync enabled for future saved changes.");
+    } catch {
+      setNotice("Unable to enable sync.");
+    } finally {
+      setSyncing(false);
+    }
+  }
+
   function save() {
     try {
       const current = parseProject(localStorage.getItem(projectStorageKey));
-      update(saveProjectScript(current, { name: name.trim(), source }));
+      const next = saveProjectScript(current, { name: name.trim(), source });
+      update(next);
+      void sync(next);
       setNotice("Saved in this browser.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Local save failed.");
@@ -58,6 +111,7 @@ export function PowerShellProject({
     if (!window.confirm("Replace your private cloud backup with the saved browser project?")) {
       return;
     }
+    setAutoSync(false);
     setSyncing(true);
     try {
       const result = await saveCloudPowerShellProject(
@@ -75,6 +129,7 @@ export function PowerShellProject({
     if (!window.confirm("Replace your saved browser project with the cloud backup?")) {
       return;
     }
+    setAutoSync(false);
     setSyncing(true);
     try {
       const result = await loadCloudPowerShellProject();
@@ -98,7 +153,9 @@ export function PowerShellProject({
     }
     try {
       const current = parseProject(localStorage.getItem(projectStorageKey));
-      update(current.filter((script) => script.name !== item.name));
+      const next = current.filter((script) => script.name !== item.name);
+      update(next);
+      void sync(next);
       setNotice("Local script deleted.");
     } catch {
       setNotice("Local deletion failed.");
@@ -115,12 +172,13 @@ export function PowerShellProject({
       <p className="my-2 text-slate-400">Save named scripts locally or back up to your private cloud project. Avoid storing secrets.</p>
       <div className="flex flex-wrap gap-2">
         <input aria-label="Script filename" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} className="rounded border border-slate-600 bg-slate-900 p-2"/>
-        <button type="button" disabled={disabled} onClick={save} className="rounded bg-blue-800 px-3 disabled:opacity-50">Save to project</button>
+        <button type="button" disabled={disabled || syncing} onClick={save} className="rounded bg-blue-800 px-3 disabled:opacity-50">Save to project</button>
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" disabled={syncing || disabled} onClick={() => void cloudSave()} className="rounded border border-slate-600 p-2">Back up to cloud</button>
         <button type="button" disabled={syncing || disabled} onClick={() => void cloudLoad()} className="rounded border border-slate-600 p-2">Restore cloud backup</button>
       </div>
+      <button type="button" disabled={syncing || disabled} onClick={() => void enableSync()} className="mt-2 rounded border border-slate-600 p-2">{autoSync ? "Disable automatic sync" : "Enable automatic sync"}</button>
       <ul className="mt-2 space-y-1">
         {scripts.map((item) => (
           <li key={item.name} className="flex items-center justify-between gap-2">
@@ -131,7 +189,7 @@ export function PowerShellProject({
               setName(item.name);
               onOpen(item.source);
             }} className="underline">{item.name}</button>
-            <button type="button" aria-label={"Delete " + item.name} onClick={() => remove(item)}>Delete</button>
+            <button type="button" aria-label={"Delete " + item.name} disabled={syncing || disabled} onClick={() => remove(item)}>Delete</button>
           </li>
         ))}
       </ul>
@@ -143,6 +201,12 @@ export function PowerShellProject({
         <button type="button" disabled={!ready || disabled || !scripts.some((item) => item.name === entry)} onClick={() => onExecute(scripts, entry, true)} className="rounded bg-blue-800 p-2 disabled:opacity-50">Run project</button>
         <button type="button" disabled={!ready || disabled || !scripts.some((item) => item.name === entry)} onClick={() => onExecute(scripts, entry, false)} className="rounded border border-slate-600 p-2 disabled:opacity-50">Open project in terminal</button>
       </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" disabled={!ready || disabled || !entry.toLowerCase().endsWith(".tests.ps1")} onClick={() => onTest(scripts, entry)} className="rounded border border-slate-600 p-2">Run tests</button>
+        <button type="button" disabled={!ready || disabled} onClick={() => { if (window.confirm("Replace your cloud Git backup with committed history?")) { onGit(false); } }} className="rounded border border-slate-600 p-2">Back up Git</button>
+        <button type="button" disabled={!ready || disabled} onClick={() => onGit(true)} className="rounded border border-slate-600 p-2">Restore Git</button>
+      </div>
+      <p className="mt-2 text-slate-400">Git backup includes committed history only. Tests run saved .Tests.ps1 files in a separate PowerShell process.</p>
       <p className="mt-2 text-slate-400">Execution uses the saved files, not unsaved editor changes. Each run stages a fresh project in the guest.</p>
       <p role="status">{notice}</p>
     </details>

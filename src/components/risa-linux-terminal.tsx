@@ -3,6 +3,9 @@
 import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import {
+  backupPowerShellGit,
+  restorePowerShellGit,
+  testPowerShellProject,
   endLinuxSession,
   executePowerShellProject,
   runLinuxCommand,
@@ -50,6 +53,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
   const [scriptMode, setScriptMode] = useState(false);
   const [transcript, setTranscript] = useState("Start an isolated Linux session.");
   const [error, setError] = useState("");
+  const [testOutput, setTestOutput] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const polling = useRef<Promise<void> | null>(null);
@@ -287,6 +291,45 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     }
   }
 
+  async function projectTask(task: () => Promise<void>) {
+    if (!session || locked.current) {
+      return;
+    }
+    locked.current = true;
+    setBusy(true);
+    try {
+      await polling.current;
+      await task();
+    } catch {
+      setError("Project operation failed.");
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+
+  function gitTask(restore: boolean) {
+    void projectTask(async () => {
+      if (restore) {
+        accept(await restorePowerShellGit(session));
+      } else {
+        const result = await backupPowerShellGit(session);
+        setError(result.saved ? "Committed Git history backed up." : (result.error ?? "Git backup failed."));
+      }
+    });
+  }
+
+  function runTests(scripts: ProjectScript[], entry: string) {
+    void projectTask(async () => {
+      const result = await testPowerShellProject(session, scripts, entry);
+      if ("output" in result) {
+        setTestOutput((result.exitCode === 0 ? "PASS" : "FAIL") + " (exit " + result.exitCode + ")\n" + result.output);
+      } else {
+        setTestOutput(result.error ?? "Tests failed to start.");
+      }
+    });
+  }
+
   function handleKeys(event: KeyboardEvent<HTMLInputElement>) {
     if (!interactive || busy || !session) {
       return;
@@ -443,10 +486,13 @@ export function LinuxTerminal({ active }: { active: boolean }) {
               onDebug={(source, line) => void send("debug", source, line)}
               onCheck={checkScript}
               onProject={(scripts, entry, run) => void executeProject(scripts, entry, run)}
+              onTest={runTests}
+              onGit={gitTask}
               onSuggest={suggestScript}
               onDebugKey={(key) => void send("line", key)}
             />
           </div>
+          {testOutput && <div role="status" aria-label="Test results" className="mx-4 mb-3 whitespace-pre-wrap rounded border border-slate-600 p-3 font-mono text-xs">{testOutput}</div>}
           <PowerShellGuide onChoose={chooseCommand} />
       </div>
       <p role="status" className="px-4 pb-3 text-xs text-slate-400">
