@@ -61,3 +61,24 @@ Try `pacman -Q bash`, `pacman -Qi bash` and `cat /etc/os-release`.
 Both environments run sandbox-init as PID 1, so systemd services cannot be
 practised as on a full Linux VM. Rocky Linux/Fedora and DNF are not yet
 available. A separately provisioned full VM is required for systemd lessons.
+
+## Microsoft PowerShell 7
+
+Select Microsoft PowerShell 7 — interactive before starting a session.
+This is the genuine Linux x64 PowerShell 7.6.10 runtime, not a Bash alias
+or a command simulator. Use Get-ChildItem (with the hyphen), Get-Location,
+Set-Location, Get-Content, New-Item, and object pipelines. Windows-specific
+providers and cmdlets, such as the registry provider, are not available.
+
+The server-only RISA_POWERSHELL_SNAPSHOT_ID references a prepared Ubuntu
+sandbox snapshot containing Microsoft PowerShell and Ubuntu libicu78.
+The release archive is verified against Microsoft's published SHA-256.
+New sessions restore that snapshot with deny-all network policy, no ports,
+one vCPU and five-minute expiry. They never download packages on demand.
+The snapshot expires after the provider's retention period; rotate it
+before expiry and redeploy. Review storage costs and patch updates regularly.
+
+Rebuild using scripts/prepare-powershell-snapshot.sh inside a disposable
+universal Ubuntu preparation sandbox with only GitHub release and Ubuntu
+archive domains allowed. Snapshot the verified VM, configure the new ID
+in Vercel and test restoration with network denied before deployment.

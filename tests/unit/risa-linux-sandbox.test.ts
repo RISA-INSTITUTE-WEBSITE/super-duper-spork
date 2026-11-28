@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { isShellInput, shellArguments } from "@/lib/risa-linux-interactive";
+import { isShellInput, shellArguments, shellStartup } from "@/lib/risa-linux-interactive";
 import {
   executeLinux,
+  linuxRuntimeSource,
   sandboxConfig,
   signLinuxSession,
   verifyLinuxSession,
@@ -179,5 +180,29 @@ describe("Linux environment selection", () => {
     const token = signLinuxSession(data, secret);
     expect(verifyLinuxSessionDetails(token, "admin", secret)).toEqual(data);
     expect(verifyLinuxSessionDetails(token, "other", secret)).toBeNull();
+  });
+});
+
+describe("PowerShell runtime", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("uses a verified snapshot rather than downloading software in a session", () => {
+    const snapshotId = "snap_" + "A".repeat(28);
+    vi.stubEnv("RISA_POWERSHELL_SNAPSHOT_ID", snapshotId);
+    expect(linuxRuntimeSource("powershell")).toEqual({
+      source: { type: "snapshot", snapshotId },
+    });
+    expect(linuxRuntimeSource("ubuntu")).toEqual({ image: "vercel/sandbox/universal" });
+  });
+
+  it("fails closed when a snapshot is not configured", () => {
+    vi.stubEnv("RISA_POWERSHELL_SNAPSHOT_ID", "");
+    expect(() => linuxRuntimeSource("powershell")).toThrow("snapshot is not configured");
+  });
+
+  it("starts the native PowerShell executable with telemetry disabled", () => {
+    expect(shellStartup("powershell")).toContain("risa-powershell/pwsh");
+    expect(shellStartup("powershell")).toContain("POWERSHELL_TELEMETRY_OPTOUT=1");
+    expect(shellStartup("ubuntu")).toContain("bash --noprofile --norc -i");
   });
 });
