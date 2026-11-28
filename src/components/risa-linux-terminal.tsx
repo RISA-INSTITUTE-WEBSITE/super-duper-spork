@@ -40,6 +40,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
+  const polling = useRef<Promise<void> | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const consoleRef = useRef<HTMLPreElement>(null);
 
@@ -64,14 +65,10 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     }
     let disposed = false;
     async function refresh() {
-      if (locked.current || document.hidden) {
-        return;
-      }
-      locked.current = true;
       try {
         const result = await updateLinuxShell(session, { kind: "refresh", value: "" });
         if (!disposed) {
-          if (typeof result.output === "string") {
+          if ("output" in result) {
             setTranscript(result.output);
             setError("");
           } else {
@@ -85,11 +82,16 @@ export function LinuxTerminal({ active }: { active: boolean }) {
         if (!disposed) {
           setError("Refresh failed. Use Refresh or retry your input.");
         }
-      } finally {
-        locked.current = false;
       }
     }
-    const timer = window.setInterval(() => void refresh(), 2500);
+    const timer = window.setInterval(() => {
+      if (locked.current || polling.current || document.hidden) {
+        return;
+      }
+      polling.current = refresh().finally(() => {
+        polling.current = null;
+      });
+    }, 2500);
     return () => {
       disposed = true;
       window.clearInterval(timer);
@@ -111,6 +113,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     setError("");
     setTranscript("Starting Linux sandbox…");
     try {
+      await polling.current;
       const result = await startLinuxSession();
       if (result.session) {
         setExpires(result.expires);
@@ -135,6 +138,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     locked.current = true;
     setBusy(true);
     try {
+      await polling.current;
       const result = await endLinuxSession(session);
       setError(result.stopped ? "Session ended." : (result.error ?? "Session ended."));
     } catch {
@@ -148,7 +152,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
   }
 
   function accept(result: ShellResult) {
-    if ("output" in result && typeof result.output === "string") {
+    if ("output" in result) {
       setTranscript(result.output);
       setError("");
     } else {
@@ -167,12 +171,13 @@ export function LinuxTerminal({ active }: { active: boolean }) {
       return;
     }
     if (locked.current) {
-      setError("Terminal is refreshing. Your input has not been sent; retry.");
+      setError("Another terminal request is active. Your input has not been sent.");
       return;
     }
     locked.current = true;
     setBusy(true);
     try {
+      await polling.current;
       const result = await updateLinuxShell(session, { kind, value });
       accept(result);
       if (kind === "line" || kind === "text") {

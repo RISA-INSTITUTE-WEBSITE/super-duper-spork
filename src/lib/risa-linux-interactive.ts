@@ -11,9 +11,30 @@ export type ShellInput = {
 };
 
 const keys = [
-  "Enter", "Escape", "Tab", "BSpace", "Up", "Down", "Left", "Right",
-  "Home", "End", "PageUp", "PageDown", "C-c", "C-d", "C-x", "C-o",
-  "C-z", "C-l", "C-a", "C-e", "C-r", "C-s", "C-w", "C-u",
+  "Enter",
+  "Escape",
+  "Tab",
+  "BSpace",
+  "Up",
+  "Down",
+  "Left",
+  "Right",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+  "C-c",
+  "C-d",
+  "C-x",
+  "C-o",
+  "C-z",
+  "C-l",
+  "C-a",
+  "C-e",
+  "C-r",
+  "C-s",
+  "C-w",
+  "C-u",
 ];
 
 export function isShellInput(input: unknown): input is ShellInput {
@@ -24,6 +45,10 @@ export function isShellInput(input: unknown): input is ShellInput {
   if (typeof value !== "string" || value.length > 4000 || value.includes("\0")) {
     return false;
   }
+  return validInputKind(kind, value);
+}
+
+function validInputKind(kind: unknown, value: string): boolean {
   switch (kind) {
     case "line":
     case "text":
