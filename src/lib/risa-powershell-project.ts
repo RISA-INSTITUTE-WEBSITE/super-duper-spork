@@ -5,7 +5,7 @@ export function validScriptName(name: string): boolean {
   return /^[a-zA-Z0-9][a-zA-Z0-9 _.-]{0,75}\.ps1$/i.test(name);
 }
 
-function validScript(value: unknown): value is ProjectScript {
+export function validScript(value: unknown): value is ProjectScript {
   if (!value || typeof value !== "object") {
     return false;
   }
@@ -24,7 +24,7 @@ export function parseProject(raw: string | null): ProjectScript[] {
     return [];
   }
   const value: unknown = JSON.parse(raw);
-  if (!Array.isArray(value) || value.length > 30 || !value.every(validScript)) {
+  if (!validProject(value)) {
     throw new Error("Invalid local project.");
   }
   return value;
@@ -39,4 +39,20 @@ export function saveProjectScript(scripts: ProjectScript[], script: ProjectScrip
     throw new Error("The local project supports up to 30 scripts.");
   }
   return [...updated, script].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function validProject(value: unknown): value is ProjectScript[] {
+  if (!Array.isArray(value) || value.length > 30 || !value.every(validScript)) {
+    return false;
+  }
+  return new Set(value.map((item) => item.name.toLowerCase())).size === value.length;
+}
+
+export function validProjectRun(scripts: unknown, entry: unknown): scripts is ProjectScript[] {
+  return (
+    validProject(scripts) &&
+    typeof entry === "string" &&
+    scripts.some((item) => item.name === entry) &&
+    scripts.reduce((total, item) => total + item.source.length, 0) <= 64_000
+  );
 }

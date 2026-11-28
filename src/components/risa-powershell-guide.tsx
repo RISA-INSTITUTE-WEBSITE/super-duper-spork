@@ -9,6 +9,14 @@ const examples = [
   ["Help", "Get-Help Get-ChildItem"],
   ["Version", "$PSVersionTable"],
   ["Modules", "Get-Module -ListAvailable"],
+  ["Loaded modules", "Get-Module"],
+  ["Import utility module", "Import-Module Microsoft.PowerShell.Utility"],
+  ["Git init", "git init"],
+  ["Git status", "git status"],
+  ["Git diff", "git diff"],
+  ["Git stage", "git add -- *.ps1"],
+  ["Git commit", "git -c user.name=RISA -c user.email=local@risa.invalid commit -m 'Practice checkpoint'"],
+  ["Git history", "git log --oneline -10"],
 ] as const;
 
 export const exampleScript = [

@@ -4,7 +4,8 @@ import { diagnosticArguments, isPowerShellSource } from "@/lib/risa-powershell-d
 import { highlightPowerShell } from "@/lib/risa-powershell-highlight";
 import { completionArguments, validCompletion } from "@/lib/risa-powershell-completion";
 import { applyCompletion } from "@/lib/risa-powershell-completion-types";
-import { parseProject, saveProjectScript } from "@/lib/risa-powershell-project";
+import { projectRunArguments } from "@/lib/risa-powershell-project-run";
+import { parseProject, saveProjectScript, validProjectRun } from "@/lib/risa-powershell-project";
 import { terminalShortcut } from "@/lib/risa-terminal-shortcuts";
 
 import { isShellInput, shellArguments, shellStartup } from "@/lib/risa-linux-interactive";
@@ -292,5 +293,20 @@ describe("PowerShell IntelliSense and local projects", () => {
     const updated = saveProjectScript(scripts, { name: "Lesson.ps1", source: "$x=2" });
     expect(parseProject(JSON.stringify(updated))).toEqual([{ name: "Lesson.ps1", source: "$x=2" }]);
     expect(() => saveProjectScript([], { name: "../bad.ps1", source: "" })).toThrow();
+  });
+});
+
+describe("PowerShell multi-file project execution", () => {
+  it("writes separate literal file arguments and validates the entry", () => {
+    const files = [
+      { name: "main.ps1", source: ". \"$PSScriptRoot/helper.ps1\"" },
+      { name: "helper.ps1", source: "Write-Output 'RISA'" },
+    ];
+    expect(validProjectRun(files, "main.ps1")).toBe(true);
+    expect(validProjectRun(files, "missing.ps1")).toBe(false);
+    const args = projectRunArguments(files, "main.ps1", true);
+    expect(args[0]).not.toContain(files[1].source);
+    expect(args.slice(4)).toEqual(["main.ps1", files[0].source, "helper.ps1", files[1].source]);
+    expect(validProjectRun([...files, { ...files[0], name: "MAIN.ps1" }], "main.ps1")).toBe(false);
   });
 });

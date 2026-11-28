@@ -127,3 +127,20 @@ Project explorer explicitly saves up to 30 named scripts in browser local
 storage, not the cloud. It survives refresh and session expiry. Use Save .ps1
 for backups. Do not store secrets on shared devices. Clearing browser storage
 removes the project. No changes to the five-minute VM or network policy.
+
+### Cloud backups and project execution
+
+The private cloud project table is owner-scoped with administrator membership
+and RLS. Cloud backup and restore are explicit replacement operations with
+confirmation; no background synchronization or remote credentials in the VM.
+A maximum of 30 named scripts can be saved. Select a saved entry script and
+Run project to stage the files into a fresh guest directory and dot-source
+the entry. Use $PSScriptRoot to locate siblings. Open project in terminal
+stages without running. Execution is limited to 64,000 source characters
+in aggregate; save editor changes before staging.
+
+Module discovery and import examples use installed modules only. Git
+init/status/diff/add/commit/log examples are available in the guide; use
+Open project in terminal first, and operate in the same staged directory.
+Git history is ephemeral in the sandbox, not stored with cloud backups.
+No network or remote repository authentication is provided.

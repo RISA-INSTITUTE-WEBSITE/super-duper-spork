@@ -4,6 +4,7 @@ import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from "re
 
 import {
   endLinuxSession,
+  executePowerShellProject,
   runLinuxCommand,
   startLinuxSession,
   suggestPowerShell,
@@ -14,6 +15,7 @@ import { PowerShellIde } from "@/components/risa-powershell-ide";
 import { PowerShellGuide } from "@/components/risa-powershell-guide";
 import { linuxProfiles, type LinuxProfile } from "@/lib/risa-linux-profiles";
 import type { ShellInput } from "@/lib/risa-linux-interactive";
+import type { ProjectScript } from "@/lib/risa-powershell-project";
 import { terminalShortcut } from "@/lib/risa-terminal-shortcuts";
 
 const keyButtons = [
@@ -268,6 +270,23 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     }
   }, [session]);
 
+  async function executeProject(scripts: ProjectScript[], entry: string, run: boolean) {
+    if (!session || locked.current) {
+      return;
+    }
+    locked.current = true;
+    setBusy(true);
+    try {
+      await polling.current;
+      accept(await executePowerShellProject(session, scripts, entry, run));
+    } catch {
+      setError("Project request failed. Check the terminal before retrying.");
+    } finally {
+      locked.current = false;
+      setBusy(false);
+    }
+  }
+
   function handleKeys(event: KeyboardEvent<HTMLInputElement>) {
     if (!interactive || busy || !session) {
       return;
@@ -423,6 +442,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
               onRun={(source) => void send("script", source)}
               onDebug={(source, line) => void send("debug", source, line)}
               onCheck={checkScript}
+              onProject={(scripts, entry, run) => void executeProject(scripts, entry, run)}
               onSuggest={suggestScript}
               onDebugKey={(key) => void send("line", key)}
             />

@@ -329,4 +329,7 @@ test("PowerShell project stores named scripts across reloads", async ({ page }) 
     "Write-Output 'RISA'",
   );
   await expect(page.getByRole("button", { name: "IntelliSense" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Back up to cloud" })).toBeEnabled();
+  await page.getByRole("combobox", { name: "Project entry script" }).selectOption("lesson.ps1");
+  await expect(page.getByRole("button", { name: "Run project" })).toBeDisabled();
 });
