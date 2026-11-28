@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   endLinuxSession,
@@ -24,6 +24,7 @@ function formatCommandResult(
 
 export function LinuxTerminal() {
   const [session, setSession] = useState("");
+  const [expires, setExpires] = useState(0);
   const [command, setCommand] = useState("");
   const [transcript, setTranscript] = useState("Start an isolated Linux session.");
   const [history, setHistory] = useState<string[]>([]);
@@ -31,6 +32,21 @@ export function LinuxTerminal() {
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const consoleRef = useRef<HTMLPreElement>(null);
+
+  useEffect(() => {
+    if (!session) {
+      return;
+    }
+    const timer = window.setTimeout(
+      () => {
+        setSession("");
+        setCommand("");
+        setTranscript((old) => old + "\nSession expired. Start a new session.\n");
+      },
+      Math.max(0, expires - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [session, expires]);
 
   function append(value: string) {
     setTranscript((old) => (old + value).slice(-80_000));
@@ -47,6 +63,7 @@ export function LinuxTerminal() {
     try {
       const result = await startLinuxSession();
       if (result.session) {
+        setExpires(result.expires);
         setSession(result.session);
         setHistory([]);
         setPosition(0);
@@ -80,6 +97,13 @@ export function LinuxTerminal() {
     }
   }
 
+  function acceptCommandResult(result: Awaited<ReturnType<typeof runLinuxCommand>>) {
+    append(formatCommandResult(result));
+    if ("sessionEnded" in result && result.sessionEnded) {
+      setSession("");
+    }
+  }
+
   async function submit() {
     const value = command.trim();
     if (!value || busy || !session) {
@@ -90,6 +114,7 @@ export function LinuxTerminal() {
     setCommand("");
     if (value === "clear") {
       setTranscript("");
+      input.current?.focus();
       return;
     }
     if (value === "exit") {
@@ -100,7 +125,7 @@ export function LinuxTerminal() {
     append("\n$ " + value + "\n");
     try {
       const result = await runLinuxCommand(session, value);
-      append(formatCommandResult(result));
+      acceptCommandResult(result);
     } catch {
       append("Command request failed. Check your connection.\n");
     } finally {

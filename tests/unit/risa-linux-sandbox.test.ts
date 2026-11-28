@@ -107,6 +107,8 @@ describe("Linux sandbox command execution", () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body).not.toHaveProperty("cwd");
     expect(body.args[1]).not.toContain("/vercel/sandbox");
+    expect(body.args[1]).toContain("OLDPWD");
+    expect(body.args[1]).toContain("Previous directory unavailable");
     expect(body.args[3]).toBe("pwd");
   });
 
@@ -125,6 +127,13 @@ describe("Linux sandbox command execution", () => {
     await expect(executeLinux(config, "sbx_fixture", "missing-command")).resolves.toEqual({
       output: "command not found\n",
       exitCode: 127,
+    });
+  });
+
+  it("marks a missing or expired provider session as ended", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 410 })));
+    await expect(executeLinux(config, "sbx_fixture", "pwd")).rejects.toMatchObject({
+      sessionEnded: true,
     });
   });
 

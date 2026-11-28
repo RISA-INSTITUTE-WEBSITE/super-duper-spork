@@ -64,7 +64,14 @@ export function sandboxConfig(requestToken?: string | null) {
 
 type Config = NonNullable<ReturnType<typeof sandboxConfig>>;
 
-export class LinuxRuntimeError extends Error {}
+export class LinuxRuntimeError extends Error {
+  constructor(
+    message: string,
+    readonly sessionEnded = false,
+  ) {
+    super(message);
+  }
+}
 
 async function request(config: Config, path: string, body: object) {
   const url = new URL(path, "https://api.vercel.com");
@@ -81,7 +88,10 @@ async function request(config: Config, path: string, body: object) {
   });
   if (!response.ok) {
     await response.body?.cancel();
-    throw new LinuxRuntimeError("Sandbox request failed (HTTP " + response.status + ").");
+    throw new LinuxRuntimeError(
+      "Sandbox request failed (HTTP " + response.status + ").",
+      response.status === 404 || response.status === 410,
+    );
   }
   return response;
 }
@@ -114,10 +124,11 @@ export async function stopLinux(config: Config, id: string) {
 // This script runs only inside the disposable microVM, never in Next.js.
 // A separate Bash process handles each line; the guest filesystem and cwd survive.
 const shell = [
-  "state=/tmp/risa-linux-cwd",
-  'if [ -r "$state" ]; then IFS= read -r previous < "$state"; cd -- "$previous" || exit 1; fi',
-  "trap 'pwd -P > \"$state\"' EXIT",
-  'eval "$1"',
+  "__risa_state=/tmp/risa-linux-cwd-v2",
+  "__risa_initial=$PWD",
+  'if [ -s "$__risa_state" ]; then mapfile -d \'\' -t __risa_dirs < "$__risa_state"; if cd -- "${__risa_dirs[0]}" 2>/dev/null; then export OLDPWD="${__risa_dirs[1]:-$PWD}"; else printf "Previous directory unavailable; returned to workspace.\\n" >&2; cd -- "$__risa_initial" || exit 1; fi; fi',
+  "trap 'printf \"%s\\0%s\\0\" \"$PWD\" \"${OLDPWD:-$PWD}\" > \"$__risa_state\"' EXIT",
+  "eval \"$1\"",
 ].join("\n");
 
 export async function executeLinux(config: Config, id: string, command: string) {
@@ -142,6 +153,9 @@ export async function executeLinux(config: Config, id: string, command: string) 
   function line(value: string) {
     if (!value.trim()) {
       return;
+    }
+    if (value.length > 256_000) {
+      throw new LinuxRuntimeError("Command output exceeded the safety limit.");
     }
     const entry = JSON.parse(value);
     if (entry.stream === "error") {

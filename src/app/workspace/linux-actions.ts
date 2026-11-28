@@ -29,18 +29,27 @@ export async function startLinuxSession() {
     };
   }
   try {
+    const expires = Date.now() + sessionDuration;
     const id = await startLinux(config);
     return {
-      session: signLinuxSession(
-        { id, user: identity.id, expires: Date.now() + sessionDuration },
-        config.secret,
-      ),
+      session: signLinuxSession({ id, user: identity.id, expires }, config.secret),
+      expires,
     };
   } catch {
     return {
       error: "Unable to start the Linux sandbox. Check Vercel Sandbox access and limits.",
     };
   }
+}
+
+function commandFailure(error: unknown) {
+  if (error instanceof LinuxRuntimeError) {
+    return { error: error.message, sessionEnded: error.sessionEnded };
+  }
+  return {
+    error: "Command connection failed or timed out. Restart the session if needed.",
+    sessionEnded: false,
+  };
 }
 
 export async function runLinuxCommand(session: string, command: string) {
@@ -58,17 +67,15 @@ export async function runLinuxCommand(session: string, command: string) {
   }
   const id = verifyLinuxSession(session, identity.id, config.secret);
   if (!id) {
-    return { error: "Session expired or invalid. Start a new Linux session." };
+    return {
+      error: "Session expired or invalid. Start a new Linux session.",
+      sessionEnded: true,
+    };
   }
   try {
     return await executeLinux(config, id, command);
   } catch (error) {
-    return {
-      error:
-        error instanceof LinuxRuntimeError
-          ? error.message
-          : "Command connection failed or timed out. Restart the session if needed.",
-    };
+    return commandFailure(error);
   }
 }
 

@@ -12,6 +12,7 @@ export function RisaPracticalWorkspace() {
   );
   const [source, setSource] = useState<string>(workspaceActivities[0].starter);
   const [output, setOutput] = useState("");
+  const [linuxOpened, setLinuxOpened] = useState(false);
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-8">
       <div className="flex flex-wrap gap-2">
@@ -23,6 +24,9 @@ export function RisaPracticalWorkspace() {
             className="rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold aria-pressed:border-[#286518] aria-pressed:bg-[#eefce5]"
             onClick={() => {
               setActivity(item);
+              if (item.id === "linux") {
+                setLinuxOpened(true);
+              }
               setSource(item.starter);
               setOutput("");
             }}
@@ -31,11 +35,14 @@ export function RisaPracticalWorkspace() {
           </button>
         ))}
       </div>
+      {linuxOpened && (
+        <div hidden={activity.id !== "linux"}>
+          <LinuxTerminal />
+        </div>
+      )}
       {activity.id === "programming" ? (
         <PythonStudio />
-      ) : activity.id === "linux" ? (
-        <LinuxTerminal />
-      ) : (
+      ) : activity.id === "linux" ? null : (
         <>
           <h2 className="mt-6 text-xl font-bold">{activity.label} workspace</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">{activity.prompt}</p>
