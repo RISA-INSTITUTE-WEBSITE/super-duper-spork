@@ -8,7 +8,8 @@ import type { LinuxProfile } from "./risa-linux-profiles";
 
 type Config = NonNullable<ReturnType<typeof sandboxConfig>>;
 export type ShellInput = {
-  kind: "line" | "text" | "key" | "refresh" | "clear" | "script" | "complete";
+  kind: "line" | "text" | "key" | "refresh" | "clear" | "script" | "complete" | "debug";
+  line?: number;
   value: string;
 };
 
@@ -43,12 +44,26 @@ export function isShellInput(input: unknown): input is ShellInput {
   if (!input || typeof input !== "object") {
     return false;
   }
-  const { kind, value } = input as Partial<ShellInput>;
+  const { kind, value, line } = input as Partial<ShellInput>;
   if (typeof value !== "string" || value.includes("\0")) {
     return false;
   }
+  if (kind === "debug") {
+    return validDebugInput(value, line);
+  }
   const limit = kind === "script" ? 16_000 : 4000;
   return value.length <= limit && validInputKind(kind, value);
+}
+
+function validDebugInput(value: string, line: unknown): boolean {
+  return (
+    value.length <= 16_000 &&
+    value.trim().length > 0 &&
+    typeof line === "number" &&
+    Number.isInteger(line) &&
+    line >= 1 &&
+    line <= value.split("\n").length
+  );
 }
 
 function validInputKind(kind: unknown, value: string): boolean {
@@ -96,6 +111,15 @@ function scriptCommand(): string {
   ].join(" && ");
 }
 
+function debugCommand(): string {
+  return [
+    "file=$(mktemp /tmp/risa-debug-XXXXXXXX.ps1)",
+    'printf "%s" "$1" > "$file"',
+    send + ' -l -- "Set-PSBreakpoint -Script \'$file\' -Line $2 | Out-Null; . \'$file\'"',
+    send + " Enter",
+  ].join(" && ");
+}
+
 export function shellArguments(input: ShellInput): string[] {
   let script: string;
   switch (input.kind) {
@@ -108,6 +132,13 @@ export function shellArguments(input: ShellInput): string[] {
     case "complete":
       script = send + ' -l -- "$1" && ' + send + " Tab";
       break;
+    case "debug":
+      return [
+        debugCommand() + " && sleep 0.2 && " + capture,
+        "risa-shell",
+        input.value,
+        String(input.line),
+      ];
     case "script":
       script = scriptCommand();
       break;

@@ -7,8 +7,10 @@ import {
   runLinuxCommand,
   startLinuxSession,
   updateLinuxShell,
+  validatePowerShellScript,
 } from "@/app/workspace/linux-actions";
-import { exampleScript, PowerShellGuide } from "@/components/risa-powershell-guide";
+import { PowerShellIde } from "@/components/risa-powershell-ide";
+import { PowerShellGuide } from "@/components/risa-powershell-guide";
 import { linuxProfiles, type LinuxProfile } from "@/lib/risa-linux-profiles";
 import type { ShellInput } from "@/lib/risa-linux-interactive";
 import { terminalShortcut } from "@/lib/risa-terminal-shortcuts";
@@ -42,7 +44,6 @@ export function LinuxTerminal({ active }: { active: boolean }) {
   const [session, setSession] = useState("");
   const [expires, setExpires] = useState(0);
   const [command, setCommand] = useState("");
-  const [script, setScript] = useState("");
   const [scriptMode, setScriptMode] = useState(false);
   const [transcript, setTranscript] = useState("Start an isolated Linux session.");
   const [error, setError] = useState("");
@@ -199,15 +200,15 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     }
   }
 
-  async function sendInteractive(kind: ShellInput["kind"], value: string) {
-    const result = await updateLinuxShell(session, { kind, value });
+  async function sendInteractive(kind: ShellInput["kind"], value: string, line?: number) {
+    const result = await updateLinuxShell(session, { kind, value, line });
     accept(result);
     if ("output" in result && ["line", "text", "complete"].includes(kind)) {
       setCommand("");
     }
   }
 
-  async function send(kind: ShellInput["kind"], value = "") {
+  async function send(kind: ShellInput["kind"], value = "", line?: number) {
     if (!session) {
       if (kind === "clear") {
         setTranscript("");
@@ -225,7 +226,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
       if (!interactive) {
         await sendArch(kind, value);
       } else {
-        await sendInteractive(kind, value);
+        await sendInteractive(kind, value, line);
       }
     } catch {
       setError("Connection failed. Check the terminal before retrying.");
@@ -233,6 +234,21 @@ export function LinuxTerminal({ active }: { active: boolean }) {
       locked.current = false;
       setBusy(false);
       requestAnimationFrame(() => input.current?.focus());
+    }
+  }
+
+  async function checkScript(source: string) {
+    if (!session || locked.current) {
+      return { error: "Terminal is busy or stopped." };
+    }
+    locked.current = true;
+    setBusy(true);
+    try {
+      await polling.current;
+      return await validatePowerShellScript(session, source);
+    } finally {
+      locked.current = false;
+      setBusy(false);
     }
   }
 
@@ -384,35 +400,15 @@ export function LinuxTerminal({ active }: { active: boolean }) {
             </button>
           </div>
           {scriptMode && (
-            <div className="mx-4 mb-3 space-y-2">
-              <textarea
-                aria-label="PowerShell script"
-                value={script}
-                onChange={(event) => setScript(event.target.value)}
-                maxLength={16000}
-                spellCheck={false}
-                rows={8}
-                placeholder="# Write a multiline PowerShell script"
-                className="w-full rounded border border-slate-600 bg-slate-900 p-3 font-mono text-sm"
-              />
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setScript(exampleScript)}
-                  className="rounded border border-slate-600 px-3 py-1 text-sm"
-                >
-                  Load example
-                </button>
-                <button
-                  type="button"
-                  disabled={busy || !session || !script.trim()}
-                  onClick={() => void send("script", script)}
-                  className="rounded bg-blue-700 px-3 py-1 text-sm disabled:opacity-50"
-                >
-                  Run script
-                </button>
-              </div>
-            </div>
+            <PowerShellIde
+              ready={!!session}
+              busy={busy}
+              debugging={!!session && /\[DBG\]:[^\n]*>>\s*$/.test(transcript)}
+              onRun={(source) => void send("script", source)}
+              onDebug={(source, line) => void send("debug", source, line)}
+              onCheck={checkScript}
+              onDebugKey={(key) => void send("line", key)}
+            />
           )}
           <PowerShellGuide onChoose={chooseCommand} />
         </>

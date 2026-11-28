@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { diagnosticArguments, isPowerShellSource } from "@/lib/risa-powershell-diagnostics";
+import { highlightPowerShell } from "@/lib/risa-powershell-highlight";
 import { terminalShortcut } from "@/lib/risa-terminal-shortcuts";
 
 import { isShellInput, shellArguments, shellStartup } from "@/lib/risa-linux-interactive";
@@ -235,5 +237,36 @@ describe("PowerShell script editor and shortcuts", () => {
     expect(terminalShortcut({ ...event, key: "ArrowLeft" }, false)).toBeNull();
     expect(terminalShortcut({ ...event, ctrlKey: true, key: "c" }, true)).toBe("C-c");
     expect(terminalShortcut({ ...event, ctrlKey: true, key: "c" }, false)).toBeNull();
+  });
+});
+
+describe("native PowerShell IDE", () => {
+  it("parses literal source without executing it", () => {
+    const source = "$x = 1\nWrite-Output $x";
+    const args = diagnosticArguments(source);
+    expect(args[0]).toContain("Parser]::ParseFile");
+    expect(args[0]).not.toContain(source);
+    expect(args[2]).toBe(source);
+    expect(isPowerShellSource("a".repeat(16001))).toBe(false);
+  });
+
+  it("validates breakpoint lines and passes the script separately", () => {
+    const input = { kind: "debug", value: "$x=1\n$x", line: 2 } as const;
+    expect(isShellInput(input)).toBe(true);
+    expect(isShellInput({ ...input, line: 3 })).toBe(false);
+    expect(isShellInput({ ...input, line: 1.5 })).toBe(false);
+    const args = shellArguments(input);
+    expect(args[0]).toContain("Set-PSBreakpoint");
+    expect(args[2]).toBe(input.value);
+    expect(args[3]).toBe("2");
+  });
+
+  it("highlights common syntax while preserving the entire source", () => {
+    const source = "# demo\nfunction Get-Square { $n = 2; Write-Output 'hi' }";
+    const tokens = highlightPowerShell(source);
+    expect(tokens.map((token) => token.text).join("")).toBe(source);
+    expect(tokens.map((token) => token.kind)).toEqual(
+      expect.arrayContaining(["comment", "keyword", "variable", "cmdlet", "number", "string"]),
+    );
   });
 });
