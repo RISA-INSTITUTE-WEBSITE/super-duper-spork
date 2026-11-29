@@ -342,13 +342,15 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f tests/database/enrolment-and-audit.sql
           psql -v ON_ERROR_STOP=1 -f tests/database/lab-capacity.sql
       - name: Rehearse recovery of synthetic database
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
         run: |
           set -euo pipefail
           dump_file="$(mktemp)"
           trap 'rm -f "$dump_file"' EXIT
-          pg_dump --format=custom --file="$dump_file"
+          docker exec "$POSTGRES_CONTAINER" pg_dump -U postgres -d risa_test --format=custom > "$dump_file"
           createdb risa_restore
-          pg_restore --exit-on-error --dbname=risa_restore "$dump_file"
+          docker exec -i "$POSTGRES_CONTAINER" pg_restore -U postgres --exit-on-error --dbname=risa_restore < "$dump_file"
           psql -d risa_restore -v ON_ERROR_STOP=1 -f tests/database/enrolment-and-audit.sql
           psql -d risa_restore -v ON_ERROR_STOP=1 -f tests/database/lab-capacity.sql
 

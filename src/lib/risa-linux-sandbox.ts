@@ -204,6 +204,12 @@ function parseCommandEntry(value: string): CommandEntry {
   }
 }
 
+function assertResponseLimit(received: number) {
+  if (received > 2_000_000) {
+    throw new LinuxRuntimeError("Command response exceeded the safety limit.");
+  }
+}
+
 export async function runSandboxBash(config: Config, id: string, args: string[]) {
   const response = await request(config, "/v2/sandboxes/sessions/" + id + "/cmd", {
     command: "bash",
@@ -256,9 +262,7 @@ export async function runSandboxBash(config: Config, id: string, args: string[])
         break;
       }
       received += chunk.value.byteLength;
-      if (received > 2_000_000) {
-        throw new LinuxRuntimeError("Command response exceeded the safety limit.");
-      }
+      assertResponseLimit(received);
       pending += decoder.decode(chunk.value, { stream: true });
       const lines = pending.split("\n");
       pending = lines.pop() ?? "";
