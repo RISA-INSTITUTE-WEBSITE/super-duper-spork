@@ -314,12 +314,16 @@ test("PowerShell project stores named scripts across reloads", async ({ page }) 
   await page.goto("/workspace");
   async function openIde() {
     await page.getByRole("button", { name: "Linux terminal" }).click();
-    await page.getByRole("combobox", { name: "Linux environment" }).selectOption("powershell");
+    await page
+      .getByRole("combobox", { name: "Linux environment" })
+      .selectOption("powershell");
     await page.getByRole("button", { name: "Script editor" }).click();
     await page.getByText("Project explorer", { exact: true }).click();
   }
   await openIde();
-  await page.getByRole("textbox", { name: "PowerShell script" }).fill("Write-Output 'RISA'");
+  await page
+    .getByRole("textbox", { name: "PowerShell script" })
+    .fill("Write-Output 'RISA'");
   await page.getByRole("textbox", { name: "Script filename" }).fill("lesson.ps1");
   await page.getByRole("button", { name: "Save to project" }).click();
   await page.reload();
@@ -330,6 +334,8 @@ test("PowerShell project stores named scripts across reloads", async ({ page }) 
   );
   await expect(page.getByRole("button", { name: "IntelliSense" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Back up to cloud" })).toBeEnabled();
-  await page.getByRole("combobox", { name: "Project entry script" }).selectOption("lesson.ps1");
+  await page
+    .getByRole("combobox", { name: "Project entry script" })
+    .selectOption("lesson.ps1");
   await expect(page.getByRole("button", { name: "Run project" })).toBeDisabled();
 });

@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 
-import { loadCloudPowerShellProject, saveCloudPowerShellProject } from "@/app/workspace/powershell-project-actions";
+import {
+  loadCloudPowerShellProject,
+  saveCloudPowerShellProject,
+} from "@/app/workspace/powershell-project-actions";
 
 import {
   parseProject,
@@ -55,7 +58,9 @@ export function PowerShellProject({
   }
 
   async function cloudSave() {
-    if (!window.confirm("Replace your private cloud backup with the saved browser project?")) {
+    if (
+      !window.confirm("Replace your private cloud backup with the saved browser project?")
+    ) {
       return;
     }
     setSyncing(true);
@@ -63,7 +68,9 @@ export function PowerShellProject({
       const result = await saveCloudPowerShellProject(
         parseProject(localStorage.getItem(projectStorageKey)),
       );
-      setNotice(result.saved ? "Cloud backup saved." : (result.error ?? "Cloud save failed."));
+      setNotice(
+        result.saved ? "Cloud backup saved." : (result.error ?? "Cloud save failed."),
+      );
     } catch {
       setNotice("Cloud backup failed.");
     } finally {
@@ -106,44 +113,120 @@ export function PowerShellProject({
   }
 
   return (
-    <details onToggle={(event) => {
+    <details
+      onToggle={(event) => {
         if (event.currentTarget.open) {
           load();
         }
-      }} className="rounded border border-slate-700 p-3 text-xs">
+      }}
+      className="rounded border border-slate-700 p-3 text-xs"
+    >
       <summary className="cursor-pointer font-semibold">Project explorer</summary>
-      <p className="my-2 text-slate-400">Save named scripts locally or back up to your private cloud project. Avoid storing secrets.</p>
+      <p className="my-2 text-slate-400">
+        Save named scripts locally or back up to your private cloud project. Avoid storing
+        secrets.
+      </p>
       <div className="flex flex-wrap gap-2">
-        <input aria-label="Script filename" value={name} maxLength={80} onChange={(event) => setName(event.target.value)} className="rounded border border-slate-600 bg-slate-900 p-2"/>
-        <button type="button" disabled={disabled} onClick={save} className="rounded bg-blue-800 px-3 disabled:opacity-50">Save to project</button>
+        <input
+          aria-label="Script filename"
+          value={name}
+          maxLength={80}
+          onChange={(event) => setName(event.target.value)}
+          className="rounded border border-slate-600 bg-slate-900 p-2"
+        />
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={save}
+          className="rounded bg-blue-800 px-3 disabled:opacity-50"
+        >
+          Save to project
+        </button>
       </div>
       <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" disabled={syncing || disabled} onClick={() => void cloudSave()} className="rounded border border-slate-600 p-2">Back up to cloud</button>
-        <button type="button" disabled={syncing || disabled} onClick={() => void cloudLoad()} className="rounded border border-slate-600 p-2">Restore cloud backup</button>
+        <button
+          type="button"
+          disabled={syncing || disabled}
+          onClick={() => void cloudSave()}
+          className="rounded border border-slate-600 p-2"
+        >
+          Back up to cloud
+        </button>
+        <button
+          type="button"
+          disabled={syncing || disabled}
+          onClick={() => void cloudLoad()}
+          className="rounded border border-slate-600 p-2"
+        >
+          Restore cloud backup
+        </button>
       </div>
       <ul className="mt-2 space-y-1">
         {scripts.map((item) => (
           <li key={item.name} className="flex items-center justify-between gap-2">
-            <button type="button" disabled={disabled} onClick={() => {
-              if (source && source !== item.source && !window.confirm("Replace the current editor contents?")) {
-                return;
-              }
-              setName(item.name);
-              onOpen(item.source);
-            }} className="underline">{item.name}</button>
-            <button type="button" aria-label={"Delete " + item.name} onClick={() => remove(item)}>Delete</button>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                if (
+                  source &&
+                  source !== item.source &&
+                  !window.confirm("Replace the current editor contents?")
+                ) {
+                  return;
+                }
+                setName(item.name);
+                onOpen(item.source);
+              }}
+              className="underline"
+            >
+              {item.name}
+            </button>
+            <button
+              type="button"
+              aria-label={"Delete " + item.name}
+              onClick={() => remove(item)}
+            >
+              Delete
+            </button>
           </li>
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <select aria-label="Project entry script" value={entry} onChange={(event) => setEntry(event.target.value)} className="rounded border border-slate-600 bg-slate-900 p-2">
+        <select
+          aria-label="Project entry script"
+          value={entry}
+          onChange={(event) => setEntry(event.target.value)}
+          className="rounded border border-slate-600 bg-slate-900 p-2"
+        >
           <option value="">Select entry script</option>
-          {scripts.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+          {scripts.map((item) => (
+            <option key={item.name} value={item.name}>
+              {item.name}
+            </option>
+          ))}
         </select>
-        <button type="button" disabled={!ready || disabled || !scripts.some((item) => item.name === entry)} onClick={() => onExecute(scripts, entry, true)} className="rounded bg-blue-800 p-2 disabled:opacity-50">Run project</button>
-        <button type="button" disabled={!ready || disabled || !scripts.some((item) => item.name === entry)} onClick={() => onExecute(scripts, entry, false)} className="rounded border border-slate-600 p-2 disabled:opacity-50">Open project in terminal</button>
+        <button
+          type="button"
+          disabled={!ready || disabled || !scripts.some((item) => item.name === entry)}
+          onClick={() => onExecute(scripts, entry, true)}
+          className="rounded bg-blue-800 p-2 disabled:opacity-50"
+        >
+          Run project
+        </button>
+        <button
+          type="button"
+          disabled={!ready || disabled || !scripts.some((item) => item.name === entry)}
+          onClick={() => onExecute(scripts, entry, false)}
+          className="rounded border border-slate-600 p-2 disabled:opacity-50"
+        >
+          Open project in terminal
+        </button>
       </div>
-      <p className="mt-2 text-slate-400">Execution uses the saved files, not unsaved editor changes. Each run stages a fresh project in the guest.</p>
+      <p className="mt-2 text-slate-400">
+        Execution uses the saved files, not unsaved editor changes. Each run stages a
+        fresh project in the guest.
+      </p>
       <p role="status">{notice}</p>
     </details>
   );

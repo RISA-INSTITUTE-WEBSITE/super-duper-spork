@@ -1,6 +1,7 @@
 export type PowerShellToken = { text: string; kind: string; offset: number };
 
-const pattern = /#[^\n]*|"(?:[^"\x60]|\x60[\s\S])*"|'(?:[^']|'')*'|\$\{[^}]*\}|\$[\w:]+|\b(?:function|param|if|else|elseif|foreach|for|while|switch|try|catch|finally|return|throw|class|break|continue|begin|process|end)\b|\b[A-Za-z]+-[A-Za-z][\w-]*\b|\b\d+(?:\.\d+)?\b/gi;
+const pattern =
+  /#[^\n]*|"(?:[^"\x60]|\x60[\s\S])*"|'(?:[^']|'')*'|\$\{[^}]*\}|\$[\w:]+|\b(?:function|param|if|else|elseif|foreach|for|while|switch|try|catch|finally|return|throw|class|break|continue|begin|process|end)\b|\b[A-Za-z]+-[A-Za-z][\w-]*\b|\b\d+(?:\.\d+)?\b/gi;
 
 function tokenKind(value: string): string {
   if (value.startsWith("#")) {

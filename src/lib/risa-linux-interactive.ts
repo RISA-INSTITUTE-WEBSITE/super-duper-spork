@@ -115,7 +115,7 @@ function debugCommand(): string {
   return [
     "file=$(mktemp /tmp/risa-debug-XXXXXXXX.ps1)",
     'printf "%s" "$1" > "$file"',
-    send + ' -l -- "Set-PSBreakpoint -Script \'$file\' -Line $2 | Out-Null; . \'$file\'"',
+    send + " -l -- \"Set-PSBreakpoint -Script '$file' -Line $2 | Out-Null; . '$file'\"",
     send + " Enter",
   ].join(" && ");
 }

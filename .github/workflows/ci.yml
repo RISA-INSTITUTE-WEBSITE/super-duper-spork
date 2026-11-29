@@ -48,7 +48,7 @@ jobs:
       # QA-PY-04: pytest verifies Python tests when present; otherwise N/A.
       - name: Run unit tests (if present)
         run: |
-          if ls test_*.py *_test.py tests/*.py 1> /dev/null 2>&1; then
+          if ls -- test_*.py *_test.py tests/*.py 1> /dev/null 2>&1; then
             pytest
           else
             echo "No unit tests found yet, skipping pytest."

@@ -30,11 +30,18 @@ export function parseProject(raw: string | null): ProjectScript[] {
   return value;
 }
 
-export function saveProjectScript(scripts: ProjectScript[], script: ProjectScript): ProjectScript[] {
+export function saveProjectScript(
+  scripts: ProjectScript[],
+  script: ProjectScript,
+): ProjectScript[] {
   if (!validScript(script)) {
-    throw new Error("Use a valid .ps1 filename and a script of at most 16,000 characters.");
+    throw new Error(
+      "Use a valid .ps1 filename and a script of at most 16,000 characters.",
+    );
   }
-  const updated = scripts.filter((item) => item.name.toLowerCase() !== script.name.toLowerCase());
+  const updated = scripts.filter(
+    (item) => item.name.toLowerCase() !== script.name.toLowerCase(),
+  );
   if (updated.length >= 30) {
     throw new Error("The local project supports up to 30 scripts.");
   }
@@ -48,7 +55,10 @@ export function validProject(value: unknown): value is ProjectScript[] {
   return new Set(value.map((item) => item.name.toLowerCase())).size === value.length;
 }
 
-export function validProjectRun(scripts: unknown, entry: unknown): scripts is ProjectScript[] {
+export function validProjectRun(
+  scripts: unknown,
+  entry: unknown,
+): scripts is ProjectScript[] {
   return (
     validProject(scripts) &&
     typeof entry === "string" &&

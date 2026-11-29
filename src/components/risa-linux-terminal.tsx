@@ -41,6 +41,26 @@ function terminalError(result: ShellResult): string {
   return "error" in result ? (result.error ?? "Terminal request failed.") : "";
 }
 
+function terminalControlState(busy: boolean, session: string, interactive: boolean) {
+  const unavailable = busy || !session;
+  return {
+    unavailable,
+    startDisabled: busy || !!session,
+    interactiveDisabled: unavailable || !interactive,
+  };
+}
+
+function powerShellState(profile: LinuxProfile, session: string, transcript: string) {
+  return {
+    ready: !!session && profile === "powershell",
+    debugging: !!session && /\[DBG\]:[^\n]*>>\s*$/.test(transcript),
+  };
+}
+
+function terminalStatus(error: string, session: string) {
+  return error || (session ? "Linux session active" : "Session stopped");
+}
+
 export function LinuxTerminal({ active }: { active: boolean }) {
   const [profile, setProfile] = useState<LinuxProfile>("ubuntu");
   const interactive = linuxProfiles[profile].interactive;
@@ -240,35 +260,41 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     }
   }
 
-  const checkScript = useCallback(async (source: string) => {
-    if (!session || locked.current) {
-      return { error: "Terminal is busy or stopped." };
-    }
-    locked.current = true;
-    setBusy(true);
-    try {
-      await polling.current;
-      return await validatePowerShellScript(session, source);
-    } finally {
-      locked.current = false;
-      setBusy(false);
-    }
-  }, [session]);
+  const checkScript = useCallback(
+    async (source: string) => {
+      if (!session || locked.current) {
+        return { error: "Terminal is busy or stopped." };
+      }
+      locked.current = true;
+      setBusy(true);
+      try {
+        await polling.current;
+        return await validatePowerShellScript(session, source);
+      } finally {
+        locked.current = false;
+        setBusy(false);
+      }
+    },
+    [session],
+  );
 
-  const suggestScript = useCallback(async (source: string, cursor: number) => {
-    if (!session || locked.current) {
-      return { error: "Terminal is busy or stopped." };
-    }
-    locked.current = true;
-    setBusy(true);
-    try {
-      await polling.current;
-      return await suggestPowerShell(session, source, cursor);
-    } finally {
-      locked.current = false;
-      setBusy(false);
-    }
-  }, [session]);
+  const suggestScript = useCallback(
+    async (source: string, cursor: number) => {
+      if (!session || locked.current) {
+        return { error: "Terminal is busy or stopped." };
+      }
+      locked.current = true;
+      setBusy(true);
+      try {
+        await polling.current;
+        return await suggestPowerShell(session, source, cursor);
+      } finally {
+        locked.current = false;
+        setBusy(false);
+      }
+    },
+    [session],
+  );
 
   async function executeProject(scripts: ProjectScript[], entry: string, run: boolean) {
     if (!session || locked.current) {
@@ -278,7 +304,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     setBusy(true);
     try {
       await polling.current;
-      accept(await executePowerShellProject(session, scripts, entry, run));
+      accept(await executePowerShellProject(session, scripts, { entry, run }));
     } catch {
       setError("Project request failed. Check the terminal before retrying.");
     } finally {
@@ -309,6 +335,10 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     requestAnimationFrame(() => input.current?.focus());
   }
 
+  const controls = terminalControlState(busy, session, interactive);
+  const powershell = powerShellState(profile, session, transcript);
+  const editorActive = [active, scriptMode, profile === "powershell"].every(Boolean);
+
   return (
     <section
       aria-label="Linux Terminal"
@@ -319,7 +349,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
         <select
           aria-label="Linux environment"
           value={profile}
-          disabled={busy || !!session}
+          disabled={controls.startDisabled}
           onChange={(event) => setProfile(event.target.value as LinuxProfile)}
           className="rounded-md border border-slate-500 bg-slate-900 px-3 py-2 text-sm"
         >
@@ -331,7 +361,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
         </select>
         <button
           type="button"
-          disabled={busy || !!session}
+          disabled={controls.startDisabled}
           onClick={start}
           className="rounded-md bg-green-700 px-3 py-2 text-sm font-bold disabled:opacity-50"
         >
@@ -339,7 +369,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
         </button>
         <button
           type="button"
-          disabled={busy || !session}
+          disabled={controls.unavailable}
           onClick={stop}
           className="rounded-md border border-slate-500 px-3 py-2 text-sm disabled:opacity-50"
         >
@@ -355,7 +385,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
         </button>
         <button
           type="button"
-          disabled={busy || !session || !interactive}
+          disabled={controls.interactiveDisabled}
           onClick={() => void send("refresh")}
           className="rounded-md border border-slate-500 px-3 py-2 text-sm disabled:opacity-50"
         >
@@ -382,12 +412,14 @@ export function LinuxTerminal({ active }: { active: boolean }) {
           ref={input}
           aria-label="Linux command"
           value={command}
-          disabled={busy || !session}
+          disabled={controls.unavailable}
           maxLength={4000}
           spellCheck={false}
           autoComplete="off"
           placeholder={
-            profile === "powershell" ? "PowerShell cmdlet or input" : "Command or interactive input"
+            profile === "powershell"
+              ? "PowerShell cmdlet or input"
+              : "Command or interactive input"
           }
           onChange={(event) => setCommand(event.target.value)}
           onKeyDown={handleKeys}
@@ -395,14 +427,14 @@ export function LinuxTerminal({ active }: { active: boolean }) {
         />
         <button
           type="submit"
-          disabled={busy || !session}
+          disabled={controls.unavailable}
           className="rounded-md bg-slate-700 px-3 py-2 disabled:opacity-50"
         >
           Run / Enter
         </button>
         <button
           type="button"
-          disabled={busy || !session || !command || !interactive}
+          disabled={controls.interactiveDisabled || !command}
           onClick={() => void send("text", command)}
           className="rounded-md bg-slate-700 px-3 py-2 disabled:opacity-50"
         >
@@ -414,7 +446,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
           <button
             key={key}
             type="button"
-            disabled={busy || !session || !interactive}
+            disabled={controls.interactiveDisabled}
             onClick={() => void send("key", key)}
             className="rounded border border-slate-600 px-2 py-1 text-xs disabled:opacity-50"
           >
@@ -423,35 +455,37 @@ export function LinuxTerminal({ active }: { active: boolean }) {
         ))}
       </div>
       <div hidden={profile !== "powershell"}>
-          <div className="flex flex-wrap gap-2 px-4 pb-3">
-            <button
-              type="button"
-              aria-expanded={scriptMode}
-              onClick={() => setScriptMode((old) => !old)}
-              className="rounded border border-slate-600 px-3 py-1 text-sm"
-            >
-              Script editor
-            </button>
-          </div>
-          <div hidden={!scriptMode}>
-            <PowerShellIde
-              ready={!!session && profile === "powershell"}
-              active={active && scriptMode && profile === "powershell"}
-              busy={busy}
-              debugging={!!session && /\[DBG\]:[^\n]*>>\s*$/.test(transcript)}
-              onRun={(source) => void send("script", source)}
-              onDebug={(source, line) => void send("debug", source, line)}
-              onCheck={checkScript}
-              onProject={(scripts, entry, run) => void executeProject(scripts, entry, run)}
-              onSuggest={suggestScript}
-              onDebugKey={(key) => void send("line", key)}
-            />
-          </div>
-          <PowerShellGuide onChoose={chooseCommand} />
+        <div className="flex flex-wrap gap-2 px-4 pb-3">
+          <button
+            type="button"
+            aria-expanded={scriptMode}
+            onClick={() => setScriptMode((old) => !old)}
+            className="rounded border border-slate-600 px-3 py-1 text-sm"
+          >
+            Script editor
+          </button>
+        </div>
+        <div hidden={!scriptMode}>
+          <PowerShellIde
+            ready={powershell.ready}
+            active={editorActive}
+            busy={busy}
+            debugging={powershell.debugging}
+            onRun={(source) => void send("script", source)}
+            onDebug={(source, line) => void send("debug", source, line)}
+            onCheck={checkScript}
+            onProject={(scripts, entry, run) => void executeProject(scripts, entry, run)}
+            onSuggest={suggestScript}
+            onDebugKey={(key) => void send("line", key)}
+          />
+        </div>
+        <PowerShellGuide onChoose={chooseCommand} />
       </div>
       <p role="status" className="px-4 pb-3 text-xs text-slate-400">
-        {error || (session ? "Linux session active" : "Session stopped")}
-        {" · " + linuxProfiles[profile].label + " · Network disabled · Five-minute session"}
+        {terminalStatus(error, session)}
+        {" · " +
+          linuxProfiles[profile].label +
+          " · Network disabled · Five-minute session"}
       </p>
     </section>
   );

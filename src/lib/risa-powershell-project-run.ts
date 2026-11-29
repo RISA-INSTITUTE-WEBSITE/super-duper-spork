@@ -1,14 +1,22 @@
-import { LinuxRuntimeError, runSandboxBash, type sandboxConfig } from "./risa-linux-sandbox";
+import {
+  LinuxRuntimeError,
+  runSandboxBash,
+  type sandboxConfig,
+} from "./risa-linux-sandbox";
 import { type ProjectScript } from "./risa-powershell-project";
 
 type Config = NonNullable<ReturnType<typeof sandboxConfig>>;
 
-export function projectRunArguments(scripts: ProjectScript[], entry: string, run: boolean) {
+export function projectRunArguments(
+  scripts: ProjectScript[],
+  entry: string,
+  run: boolean,
+) {
   const command = [
     'entry="$1"; mode="$2"; shift 2',
-    'dir=$(mktemp -d /tmp/risa-project-XXXXXXXX) || exit 1',
+    "dir=$(mktemp -d /tmp/risa-project-XXXXXXXX) || exit 1",
     'while [ "$#" -gt 0 ]; do printf "%s" "$2" > "$dir/$1" || exit 1; shift 2; done',
-    'if [ "$mode" = run ]; then action="Set-Location \'$dir\'; . \'$dir/$entry\'"; else action="Set-Location \'$dir\'"; fi',
+    "if [ \"$mode\" = run ]; then action=\"Set-Location '$dir'; . '$dir/$entry'\"; else action=\"Set-Location '$dir'\"; fi",
     'tmux -L risa-terminal send-keys -t risa:0.0 -l -- "$action" && tmux -L risa-terminal send-keys -t risa:0.0 Enter',
     "sleep 0.3",
     "tmux -L risa-terminal capture-pane -p -t risa:0.0 -S -120",
@@ -25,11 +33,13 @@ export function projectRunArguments(scripts: ProjectScript[], entry: string, run
 export async function runPowerShellProject(
   config: Config,
   id: string,
-  scripts: ProjectScript[],
-  entry: string,
-  run: boolean,
+  { scripts, entry, run }: { scripts: ProjectScript[]; entry: string; run: boolean },
 ) {
-  const result = await runSandboxBash(config, id, projectRunArguments(scripts, entry, run));
+  const result = await runSandboxBash(
+    config,
+    id,
+    projectRunArguments(scripts, entry, run),
+  );
   if (result.exitCode !== 0) {
     throw new LinuxRuntimeError("Project could not be prepared in the guest.");
   }

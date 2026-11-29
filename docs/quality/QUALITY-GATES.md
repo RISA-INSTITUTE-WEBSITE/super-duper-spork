@@ -45,7 +45,7 @@ auto-fix formatting; CI never modifies code.
 
 ## Ordered pull request checks
 
-1. **Static:** Prettier, ESLint/complexity, TypeScript, Python Ruff/mypy.
+1. **Static:** Independent actionlint workflow validation (including shell checks), Prettier, ESLint/complexity, TypeScript, Python Ruff/mypy.
 2. **Security:** Gitleaks history scanning, dependency vulnerability audit,
    license declaration and Semgrep local SAST rules.
 3. **Build and unit:** Next.js production build, Vitest unit coverage >=80%
@@ -62,14 +62,16 @@ IaC/container security scans will be mandatory when Docker, Terraform or
 Kubernetes files are introduced; no such deployment artifacts were verified
 in the initial website scaffold.
 
-## Dependency and licence audit status (21 November 2026)
+## Dependency and licence audit status (29 November 2026)
 
 The earlier security-advisory issue
 [#4](https://github.com/RISA-INSTITUTE-WEBSITE/super-duper-spork/issues/4)
-is closed, and the latest `npm audit` runs show zero vulnerabilities.
-The dependency vulnerability audit **remains temporarily non-blocking** by
-prior owner instruction, however: new findings still emit an Actions warning
-and must be reviewed before release.
+is closed, but the current lockfile still contains picomatch 2.3.2 and 4.0.7.
+The dependency vulnerability audit is **blocking** at high severity again.
+GitHub has withdrawn the original advisory, while NVD still lists the CVE;
+this is not proof of an upstream patch. Review current audit output and
+independent advisory evidence before release; never force a major override
+or suppress findings to obtain a passing gate.
 
 A repository owner left an
 [approval comment on issue #3](https://github.com/RISA-INSTITUTE-WEBSITE/super-duper-spork/issues/3#issuecomment-6991988893)

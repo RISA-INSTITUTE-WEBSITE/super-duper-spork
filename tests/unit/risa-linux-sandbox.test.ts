@@ -1,11 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { diagnosticArguments, isPowerShellSource } from "@/lib/risa-powershell-diagnostics";
+import {
+  diagnosticArguments,
+  isPowerShellSource,
+} from "@/lib/risa-powershell-diagnostics";
 import { highlightPowerShell } from "@/lib/risa-powershell-highlight";
 import { completionArguments, validCompletion } from "@/lib/risa-powershell-completion";
 import { applyCompletion } from "@/lib/risa-powershell-completion-types";
 import { projectRunArguments } from "@/lib/risa-powershell-project-run";
-import { parseProject, saveProjectScript, validProjectRun } from "@/lib/risa-powershell-project";
+import {
+  parseProject,
+  saveProjectScript,
+  validProjectRun,
+} from "@/lib/risa-powershell-project";
 import { terminalShortcut } from "@/lib/risa-terminal-shortcuts";
 
 import { isShellInput, shellArguments, shellStartup } from "@/lib/risa-linux-interactive";
@@ -100,15 +107,17 @@ describe("Linux sandbox command execution", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("uses the provider's actual working directory instead of a fixed image path", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(
-        [
-          JSON.stringify({ command: { exitCode: null } }),
-          JSON.stringify({ stream: "stdout", data: "/vercel\n" }),
-          JSON.stringify({ command: { exitCode: 0 } }),
-        ].join("\n"),
-      ),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(
+          [
+            JSON.stringify({ command: { exitCode: null } }),
+            JSON.stringify({ stream: "stdout", data: "/vercel\n" }),
+            JSON.stringify({ command: { exitCode: 0 } }),
+          ].join("\n"),
+        ),
+      );
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(executeLinux(config, "sbx_fixture", "pwd")).resolves.toEqual({
@@ -126,30 +135,40 @@ describe("Linux sandbox command execution", () => {
   it("keeps Linux stderr and nonzero exit codes rather than hiding them", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        new Response(
-          [
-            JSON.stringify({ stream: "stderr", data: "command not found\n" }),
-            JSON.stringify({ command: { exitCode: 127 } }),
-          ].join("\n"),
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(
+            [
+              JSON.stringify({ stream: "stderr", data: "command not found\n" }),
+              JSON.stringify({ command: { exitCode: 127 } }),
+            ].join("\n"),
+          ),
         ),
-      ),
     );
-    await expect(executeLinux(config, "sbx_fixture", "missing-command")).resolves.toEqual({
-      output: "command not found\n",
-      exitCode: 127,
-    });
+    await expect(executeLinux(config, "sbx_fixture", "missing-command")).resolves.toEqual(
+      {
+        output: "command not found\n",
+        exitCode: 127,
+      },
+    );
   });
 
   it("marks a missing or expired provider session as ended", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 410 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(null, { status: 410 })),
+    );
     await expect(executeLinux(config, "sbx_fixture", "pwd")).rejects.toMatchObject({
       sessionEnded: true,
     });
   });
 
   it("reports a safe provider HTTP error without exposing response details", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 400 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(null, { status: 400 })),
+    );
     await expect(executeLinux(config, "sbx_fixture", "pwd")).rejects.toThrow(
       "Sandbox request failed (HTTP 400).",
     );
@@ -270,7 +289,14 @@ describe("native PowerShell IDE", () => {
     const tokens = highlightPowerShell(source);
     expect(tokens.map((token) => token.text).join("")).toBe(source);
     expect(tokens.map((token) => token.kind)).toEqual(
-      expect.arrayContaining(["comment", "keyword", "variable", "cmdlet", "number", "string"]),
+      expect.arrayContaining([
+        "comment",
+        "keyword",
+        "variable",
+        "cmdlet",
+        "number",
+        "string",
+      ]),
     );
   });
 });
@@ -291,7 +317,9 @@ describe("PowerShell IntelliSense and local projects", () => {
   it("persists named scripts and replaces them case-insensitively", () => {
     const scripts = saveProjectScript([], { name: "lesson.ps1", source: "$x=1" });
     const updated = saveProjectScript(scripts, { name: "Lesson.ps1", source: "$x=2" });
-    expect(parseProject(JSON.stringify(updated))).toEqual([{ name: "Lesson.ps1", source: "$x=2" }]);
+    expect(parseProject(JSON.stringify(updated))).toEqual([
+      { name: "Lesson.ps1", source: "$x=2" },
+    ]);
     expect(() => saveProjectScript([], { name: "../bad.ps1", source: "" })).toThrow();
   });
 });
@@ -299,14 +327,21 @@ describe("PowerShell IntelliSense and local projects", () => {
 describe("PowerShell multi-file project execution", () => {
   it("writes separate literal file arguments and validates the entry", () => {
     const files = [
-      { name: "main.ps1", source: ". \"$PSScriptRoot/helper.ps1\"" },
+      { name: "main.ps1", source: '. "$PSScriptRoot/helper.ps1"' },
       { name: "helper.ps1", source: "Write-Output 'RISA'" },
     ];
     expect(validProjectRun(files, "main.ps1")).toBe(true);
     expect(validProjectRun(files, "missing.ps1")).toBe(false);
     const args = projectRunArguments(files, "main.ps1", true);
     expect(args[0]).not.toContain(files[1].source);
-    expect(args.slice(4)).toEqual(["main.ps1", files[0].source, "helper.ps1", files[1].source]);
-    expect(validProjectRun([...files, { ...files[0], name: "MAIN.ps1" }], "main.ps1")).toBe(false);
+    expect(args.slice(4)).toEqual([
+      "main.ps1",
+      files[0].source,
+      "helper.ps1",
+      files[1].source,
+    ]);
+    expect(
+      validProjectRun([...files, { ...files[0], name: "MAIN.ps1" }], "main.ps1"),
+    ).toBe(false);
   });
 });

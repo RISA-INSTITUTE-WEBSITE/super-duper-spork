@@ -23,6 +23,17 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
+  workflow-validation:
+    name: Workflow syntax and shell validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate all workflows
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+
   changes:
     name: Determine verification scope
     runs-on: ubuntu-latest
@@ -119,12 +130,10 @@ jobs:
             ghcr.io/gitleaks/gitleaks:v8.28.0 \
             git --redact --exit-code 1 .
 
-      # QA-SEC-02: temporarily non-blocking by explicit owner request.
-      # The scan still runs and reports failures; issue #4 stays open.
+      # QA-SEC-02: fail closed on high or critical dependency findings.
       - name: Phase 2 - Dependency vulnerability audit
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         id: dependency_audit
-        continue-on-error: true
         run: npm audit --audit-level=high
 
       # QA-SEC-03: blocking audit of exact approved package/versions/licenses.
@@ -135,13 +144,6 @@ jobs:
         run: |
           node tests/security/assert-license-policy.mjs
           node scripts/quality/license-audit.mjs
-
-      # The vulnerability audit remains temporarily non-blocking by prior owner
-      # instruction. Its future failures are visible and require follow-up.
-      - name: Report temporary audit exceptions
-        if: ${{ always() && steps.dependency_audit.outcome == 'failure' }}
-        run: |
-          echo "::warning title=Dependency audit exception::The dependency audit failed but is temporarily non-blocking; investigate any new advisory before release."
 
       # QA-SAST-01: project-specific source security rules from tests/security/.
       - name: Phase 2 - Semgrep SAST rules
@@ -223,7 +225,7 @@ jobs:
       - name: Phase 4 - Infrastructure-as-code scan (when applicable)
         run: |
           git ls-files > "$RUNNER_TEMP/risa-tracked-files"
-          if grep -Eq '(^|/)(Dockerfile[^/]*|[^/]+\.tf(\.json)?|kustomization\.ya?ml)$|(^|/)(k8s|kubernetes|infra|terraform)/.*\.ya?ml
+          if grep -Eq '(^|/)(Dockerfile[^/]*|[^/]+\.tf(\.json)?|kustomization\.ya?ml)$|(^|/)(k8s|kubernetes|infra|terraform)/.*\.ya?ml$' "$RUNNER_TEMP/risa-tracked-files"; then
             python3 -m pip install --quiet checkov
             checkov -d . --framework dockerfile,terraform,kubernetes --quiet --compact
           else
@@ -260,7 +262,7 @@ jobs:
       - name: Phase 5 - Verify scanner server cleanup
         if: ${{ !cancelled() && steps.zap.outcome != 'skipped' }}
         run: |
-          for attempt in $(seq 1 10); do
+          for _ in $(seq 1 10); do
             if ! curl --fail --silent --max-time 2 http://127.0.0.1:3000/ > /dev/null; then
               echo "Local Next.js scanner server was cleaned up."
               exit 0
@@ -310,6 +312,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     needs:
+      - workflow-validation
       - changes
       - code-quality
       - security
@@ -322,6 +325,7 @@ jobs:
     steps:
       - name: Verify all required jobs and applicable extended jobs
         env:
+          WORKFLOW: ${{ needs.workflow-validation.result }}
           SCOPE: ${{ needs.changes.result }}
           CODE: ${{ needs.code-quality.result }}
           SECURITY: ${{ needs.security.result }}
@@ -355,147 +359,7 @@ jobs:
               fi
             fi
           }
-          required Scope "$SCOPE"
-          required Code "$CODE"
-          required Security "$SECURITY"
-          required Unit "$UNIT"
-          required Build-and-browser "$BUILD"
-          conditional IaC "$WANT_IAC" "$IAC"
-          conditional DAST "$WANT_DAST" "$DAST"
-          conditional Portability "$WANT_PORT" "$PORT"
-          exit "$failed"
- "$RUNNER_TEMP/risa-tracked-files"; then
-            python3 -m pip install --quiet checkov
-            checkov -d . --framework dockerfile,terraform,kubernetes --quiet --compact
-          else
-            echo "No Docker/Terraform/Kubernetes deployment files yet; IaC scan not applicable."
-          fi
-
-  dynamic-security:
-    name: OWASP ZAP active security scan
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    needs: changes
-    if: ${{ needs.changes.outputs.dast == 'true' }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "22"
-          cache: "npm"
-      - name: Install dependencies
-        id: install
-        run: npm ci --no-audit --no-fund
-      - name: Production build for isolated security scan
-        run: npm run build
-      # Phase 5 - dynamic baseline and real-browser critical journeys.
-      # QA-DAST-01: scan an isolated localhost server with project ZAP rules.
-      # tests/security/run-zap.sh manages the server and Docker lifetime.
-      - name: Phase 5 - OWASP ZAP isolated active DAST scan
-        id: zap
-        run: bash tests/security/run-zap.sh
-
-      # Regression: DAST must not leave a local Next.js server occupying port 3000.
-      - name: Phase 5 - Verify scanner server cleanup
-        if: ${{ !cancelled() && steps.zap.outcome != 'skipped' }}
-        run: |
-          for attempt in $(seq 1 10); do
-            if ! curl --fail --silent --max-time 2 http://127.0.0.1:3000/ > /dev/null; then
-              echo "Local Next.js scanner server was cleaned up."
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "::error title=Orphaned local server::Port 3000 is still used after the ZAP scan."
-          exit 1
-      # Persist the ZAP report for review even if a security check fails.
-      - name: Preserve DAST scan report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: risa-zap-report
-          path: zap-report.json
-          if-no-files-found: ignore
-
-  portability:
-    name: Node.js 24 portability
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    needs: changes
-    if: ${{ needs.changes.outputs.portability == 'true' }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-          cache: "npm"
-      - name: Install dependencies
-        id: install
-        run: npm ci --no-audit --no-fund
-      - name: TypeScript
-        run: npm run typecheck
-      - name: Unit coverage
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run test:coverage
-      - name: Production build
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run build
-
-  # Preserve the existing required status-check name in branch protection.
-  required-quality-gate:
-    name: RISA Required Quality Gate
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    needs:
-      - changes
-      - code-quality
-      - security
-      - unit-tests
-      - build-browser
-      - infrastructure
-      - dynamic-security
-      - portability
-    if: ${{ always() }}
-    steps:
-      - name: Verify all required jobs and applicable extended jobs
-        env:
-          SCOPE: ${{ needs.changes.result }}
-          CODE: ${{ needs.code-quality.result }}
-          SECURITY: ${{ needs.security.result }}
-          UNIT: ${{ needs.unit-tests.result }}
-          BUILD: ${{ needs.build-browser.result }}
-          IAC: ${{ needs.infrastructure.result }}
-          DAST: ${{ needs.dynamic-security.result }}
-          PORT: ${{ needs.portability.result }}
-          WANT_IAC: ${{ needs.changes.outputs.iac }}
-          WANT_DAST: ${{ needs.changes.outputs.dast }}
-          WANT_PORT: ${{ needs.changes.outputs.portability }}
-        run: |
-          set -euo pipefail
-          failed=0
-          echo '## RISA quality gate summary' >> "$GITHUB_STEP_SUMMARY"
-          required() {
-            printf -- '- %s: %s\n' "$1" "$2" >> "$GITHUB_STEP_SUMMARY"
-            if [[ "$2" != "success" ]]; then
-              echo "::error::$1 returned $2"
-              failed=1
-            fi
-          }
-          conditional() {
-            if [[ "$2" == "false" && "$3" == "skipped" ]]; then
-              printf -- '- %s: not applicable\n' "$1" >> "$GITHUB_STEP_SUMMARY"
-            else
-              required "$1" "$3"
-              if [[ "$2" != "true" ]]; then
-                echo "::error::$1 has an unexpected verification scope"
-                failed=1
-              fi
-            fi
-          }
+          required Workflow "$WORKFLOW"
           required Scope "$SCOPE"
           required Code "$CODE"
           required Security "$SECURITY"
