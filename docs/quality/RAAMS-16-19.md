@@ -33,8 +33,12 @@ Existing tests use explicit attested submission for new assessments. Unit tests
 cover RPC routing and invalid inputs. Real-account browser acceptance and
 concurrency/load testing are still required.
 
-Release: stacked on PR #122, which must merge first. Apply this migration only
-when ready to deploy the updated submission UI: a newly created assessment
-after migration will reject legacy submission calls. No real grades or
-student records are modified by the additive schema migration. No institutional
-grading, appeal or integrity regulation is adopted by this implementation.
+Release: PR #122 merged into main. The integrity migration was applied after
+isolated SQL integration and restore tests passed, under version
+`20261129225943_raams_integrity`. Catalog verification confirmed RLS, denied
+anonymous reads and direct authenticated writes on both new tables. No new
+Supabase security advisor findings. Until the new UI is deployed, do not create
+new assessments: the legacy submission RPC rejects newly required declarations.
+Existing assessments remain compatible. No real grades or student records were
+modified by the additive schema migration. No institutional grading, appeal or
+integrity regulation is adopted by this implementation.
