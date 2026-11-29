@@ -95,34 +95,72 @@ function SubmissionContent({
   );
 }
 
-function AttemptStart({courseId,assessmentId,duration}:{courseId:string;assessmentId:string;duration:number}) {
-  return <form action={startAssessmentAction} className="space-y-3">
-    <input type="hidden" name="courseId" value={courseId}/>
-    <input type="hidden" name="assessmentId" value={assessmentId}/>
-    <p>Time limit: {duration} minutes or until the assessment closes, whichever comes first. Starting cannot be undone.</p>
-    <button className="rounded-xl bg-[#286518] px-5 py-3 font-bold text-white">Start timed assessment</button>
-  </form>;
+function AttemptStart({
+  courseId,
+  assessmentId,
+  duration,
+}: {
+  courseId: string;
+  assessmentId: string;
+  duration: number;
+}) {
+  return (
+    <form action={startAssessmentAction} className="space-y-3">
+      <input type="hidden" name="courseId" value={courseId} />
+      <input type="hidden" name="assessmentId" value={assessmentId} />
+      <p>
+        Time limit: {duration} minutes or until the assessment closes, whichever comes
+        first. Starting cannot be undone.
+      </p>
+      <button className="rounded-xl bg-[#286518] px-5 py-3 font-bold text-white">
+        Start timed assessment
+      </button>
+    </form>
+  );
 }
 
-function TimedSubmission({courseId,assessmentId,questions,submitted,open,duration,attempts}:{courseId:string;assessmentId:string;questions:AssessmentQuestion[];submitted?:AssessmentSubmission;open:boolean;duration:number|null;attempts:Attempt[]|null}) {
-  const props={courseId,assessmentId,questions,submitted};
+function TimedSubmission({
+  courseId,
+  assessmentId,
+  questions,
+  submitted,
+  open,
+  duration,
+  attempts,
+}: {
+  courseId: string;
+  assessmentId: string;
+  questions: AssessmentQuestion[];
+  submitted?: AssessmentSubmission;
+  open: boolean;
+  duration: number | null;
+  attempts: Attempt[] | null;
+}) {
+  const props = { courseId, assessmentId, questions, submitted };
   if (!duration || submitted) {
-    return <SubmissionContent {...props} open={open}/>;
+    return <SubmissionContent {...props} open={open} />;
   }
-  if (attempts===null) {
+  if (attempts === null) {
     return <p role="alert">Attempt service unavailable.</p>;
   }
-  const attempt=attempts[0];
+  const attempt = attempts[0];
   if (!open) {
-    return <SubmissionContent {...props} open={false}/>;
+    return <SubmissionContent {...props} open={false} />;
   }
   if (!attempt) {
-    return <AttemptStart courseId={courseId} assessmentId={assessmentId} duration={duration}/>;
+    return (
+      <AttemptStart courseId={courseId} assessmentId={assessmentId} duration={duration} />
+    );
   }
-  const available=assessmentWindow({opens_at:attempt.started_at,closes_at:attempt.deadline})==="open";
-  return <>{available&&<AssessmentCountdown deadline={attempt.deadline}/>}
-    <SubmissionContent {...props} open={available}/>
-  </>;
+  const available =
+    assessmentWindow({ opens_at: attempt.started_at, closes_at: attempt.deadline }) ===
+    "open";
+  return (
+    <>
+      {available && <AssessmentCountdown deadline={attempt.deadline} />}
+      <SubmissionContent {...props} open={available} />
+    </>
+  );
 }
 
 export default async function StudentAssessment({
@@ -134,14 +172,15 @@ export default async function StudentAssessment({
 }) {
   const { id, assessmentId } = await params;
   const { token, identity } = await requireAssessmentLearner(id);
-  const [plans, assessments, questions, submissions, attempts, { result }] = await Promise.all([
-    getAssessmentPlans(token, id),
-    getAssessments(token, id),
-    getAssessmentQuestions(token, assessmentId),
-    getAssessmentSubmissions(token, assessmentId, identity.id),
-    getAttempt(token,assessmentId,identity.id),
-    searchParams,
-  ]);
+  const [plans, assessments, questions, submissions, attempts, { result }] =
+    await Promise.all([
+      getAssessmentPlans(token, id),
+      getAssessments(token, id),
+      getAssessmentQuestions(token, assessmentId),
+      getAssessmentSubmissions(token, assessmentId, identity.id),
+      getAttempt(token, assessmentId, identity.id),
+      searchParams,
+    ]);
   const assessment = assessments?.find((item) => item.id === assessmentId);
   if (
     !assessment ||

@@ -31,17 +31,24 @@ export async function submitAssessmentAction(form: FormData) {
   redirect(path + "?result=" + (saved ? "submitted" : "failed"));
 }
 
-export async function startAssessmentAction(form:FormData) {
-  const courseId=String(form.get("courseId")??"");
-  const assessmentId=String(form.get("assessmentId")??"");
-  const {token}=await requireAssessmentLearner(courseId);
+export async function startAssessmentAction(form: FormData) {
+  const courseId = String(form.get("courseId") ?? "");
+  const assessmentId = String(form.get("assessmentId") ?? "");
+  const { token } = await requireAssessmentLearner(courseId);
   if (!uuidPattern.test(assessmentId)) {
     notFound();
   }
-  const assessments=await getAssessments(token,courseId);
-  if (!assessments?.some((item)=>item.id===assessmentId)) {
+  const assessments = await getAssessments(token, courseId);
+  if (!assessments?.some((item) => item.id === assessmentId)) {
     notFound();
   }
-  const saved=await startAttempt(token,assessmentId);
-  redirect("/students/courses/"+courseId+"/assessments/"+assessmentId+"?result="+(saved?"started":"failed"));
+  const saved = await startAttempt(token, assessmentId);
+  redirect(
+    "/students/courses/" +
+      courseId +
+      "/assessments/" +
+      assessmentId +
+      "?result=" +
+      (saved ? "started" : "failed"),
+  );
 }

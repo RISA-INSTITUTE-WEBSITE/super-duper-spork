@@ -10,7 +10,14 @@ export const assessmentKinds = [
   "project",
   "presentation",
 ] as const;
-export const questionKinds = ["short", "numeric", "derivation", "essay", "code", "practical"] as const;
+export const questionKinds = [
+  "short",
+  "numeric",
+  "derivation",
+  "essay",
+  "code",
+  "practical",
+] as const;
 export const difficulties = ["introductory", "intermediate", "advanced"] as const;
 export const authorActions = [
   "create_plan",
@@ -145,7 +152,11 @@ export async function getAssessmentSubmissions(
   );
 }
 
-export async function writeRpc(token: string, name: string, payload: object): Promise<boolean> {
+export async function writeRpc(
+  token: string,
+  name: string,
+  payload: object,
+): Promise<boolean> {
   const response = await requestStudentBackend(token, "/rest/v1/rpc/" + name, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

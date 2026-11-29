@@ -70,7 +70,12 @@ export default async function AssessmentBuilder({
         ← Assessment centre
       </Link>
       <h1 className="text-3xl font-bold">{assessment.title}</h1>
-      <Link className="font-bold text-[#286518]" href={"/lecturers/" + id + "/assessments/" + assessmentId + "/grading"}>Timing, rubrics and marking →</Link>
+      <Link
+        className="font-bold text-[#286518]"
+        href={"/lecturers/" + id + "/assessments/" + assessmentId + "/grading"}
+      >
+        Timing, rubrics and marking →
+      </Link>
       <p>
         {assessment.weight}% weighting · {plan.status}
       </p>
