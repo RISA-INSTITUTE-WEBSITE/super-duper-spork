@@ -152,8 +152,8 @@ const shell = [
   "__risa_state=/tmp/risa-linux-cwd-v2",
   "__risa_initial=$PWD",
   'if [ -s "$__risa_state" ]; then mapfile -d \'\' -t __risa_dirs < "$__risa_state"; if cd -- "${__risa_dirs[0]}" 2>/dev/null; then export OLDPWD="${__risa_dirs[1]:-$PWD}"; else printf "Previous directory unavailable; returned to workspace.\\n" >&2; cd -- "$__risa_initial" || exit 1; fi; fi',
-  "trap 'printf \"%s\\0%s\\0\" \"$PWD\" \"${OLDPWD:-$PWD}\" > \"$__risa_state\"' EXIT",
-  "eval \"$1\"",
+  'trap \'printf "%s\\0%s\\0" "$PWD" "${OLDPWD:-$PWD}" > "$__risa_state"\' EXIT',
+  'eval "$1"',
 ].join("\n");
 
 export async function executeLinux(config: Config, id: string, command: string) {

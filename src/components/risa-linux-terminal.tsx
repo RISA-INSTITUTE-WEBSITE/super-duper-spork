@@ -260,35 +260,41 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     }
   }
 
-  const checkScript = useCallback(async (source: string) => {
-    if (!session || locked.current) {
-      return { error: "Terminal is busy or stopped." };
-    }
-    locked.current = true;
-    setBusy(true);
-    try {
-      await polling.current;
-      return await validatePowerShellScript(session, source);
-    } finally {
-      locked.current = false;
-      setBusy(false);
-    }
-  }, [session]);
+  const checkScript = useCallback(
+    async (source: string) => {
+      if (!session || locked.current) {
+        return { error: "Terminal is busy or stopped." };
+      }
+      locked.current = true;
+      setBusy(true);
+      try {
+        await polling.current;
+        return await validatePowerShellScript(session, source);
+      } finally {
+        locked.current = false;
+        setBusy(false);
+      }
+    },
+    [session],
+  );
 
-  const suggestScript = useCallback(async (source: string, cursor: number) => {
-    if (!session || locked.current) {
-      return { error: "Terminal is busy or stopped." };
-    }
-    locked.current = true;
-    setBusy(true);
-    try {
-      await polling.current;
-      return await suggestPowerShell(session, source, cursor);
-    } finally {
-      locked.current = false;
-      setBusy(false);
-    }
-  }, [session]);
+  const suggestScript = useCallback(
+    async (source: string, cursor: number) => {
+      if (!session || locked.current) {
+        return { error: "Terminal is busy or stopped." };
+      }
+      locked.current = true;
+      setBusy(true);
+      try {
+        await polling.current;
+        return await suggestPowerShell(session, source, cursor);
+      } finally {
+        locked.current = false;
+        setBusy(false);
+      }
+    },
+    [session],
+  );
 
   async function executeProject(scripts: ProjectScript[], entry: string, run: boolean) {
     if (!session || locked.current) {
@@ -411,7 +417,9 @@ export function LinuxTerminal({ active }: { active: boolean }) {
           spellCheck={false}
           autoComplete="off"
           placeholder={
-            profile === "powershell" ? "PowerShell cmdlet or input" : "Command or interactive input"
+            profile === "powershell"
+              ? "PowerShell cmdlet or input"
+              : "Command or interactive input"
           }
           onChange={(event) => setCommand(event.target.value)}
           onKeyDown={handleKeys}
@@ -447,35 +455,37 @@ export function LinuxTerminal({ active }: { active: boolean }) {
         ))}
       </div>
       <div hidden={profile !== "powershell"}>
-          <div className="flex flex-wrap gap-2 px-4 pb-3">
-            <button
-              type="button"
-              aria-expanded={scriptMode}
-              onClick={() => setScriptMode((old) => !old)}
-              className="rounded border border-slate-600 px-3 py-1 text-sm"
-            >
-              Script editor
-            </button>
-          </div>
-          <div hidden={!scriptMode}>
-            <PowerShellIde
-              ready={powershell.ready}
-              active={editorActive}
-              busy={busy}
-              debugging={powershell.debugging}
-              onRun={(source) => void send("script", source)}
-              onDebug={(source, line) => void send("debug", source, line)}
-              onCheck={checkScript}
-              onProject={(scripts, entry, run) => void executeProject(scripts, entry, run)}
-              onSuggest={suggestScript}
-              onDebugKey={(key) => void send("line", key)}
-            />
-          </div>
-          <PowerShellGuide onChoose={chooseCommand} />
+        <div className="flex flex-wrap gap-2 px-4 pb-3">
+          <button
+            type="button"
+            aria-expanded={scriptMode}
+            onClick={() => setScriptMode((old) => !old)}
+            className="rounded border border-slate-600 px-3 py-1 text-sm"
+          >
+            Script editor
+          </button>
+        </div>
+        <div hidden={!scriptMode}>
+          <PowerShellIde
+            ready={powershell.ready}
+            active={editorActive}
+            busy={busy}
+            debugging={powershell.debugging}
+            onRun={(source) => void send("script", source)}
+            onDebug={(source, line) => void send("debug", source, line)}
+            onCheck={checkScript}
+            onProject={(scripts, entry, run) => void executeProject(scripts, entry, run)}
+            onSuggest={suggestScript}
+            onDebugKey={(key) => void send("line", key)}
+          />
+        </div>
+        <PowerShellGuide onChoose={chooseCommand} />
       </div>
       <p role="status" className="px-4 pb-3 text-xs text-slate-400">
         {terminalStatus(error, session)}
-        {" · " + linuxProfiles[profile].label + " · Network disabled · Five-minute session"}
+        {" · " +
+          linuxProfiles[profile].label +
+          " · Network disabled · Five-minute session"}
       </p>
     </section>
   );

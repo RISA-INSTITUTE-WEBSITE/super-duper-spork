@@ -8,9 +8,19 @@ import {
   isShellInput,
   type ShellInput,
 } from "@/lib/risa-linux-interactive";
-import { isLinuxProfile, linuxProfiles, type LinuxProfile } from "@/lib/risa-linux-profiles";
-import { completePowerShellSource, validCompletion } from "@/lib/risa-powershell-completion";
-import { checkPowerShellSource, isPowerShellSource } from "@/lib/risa-powershell-diagnostics";
+import {
+  isLinuxProfile,
+  linuxProfiles,
+  type LinuxProfile,
+} from "@/lib/risa-linux-profiles";
+import {
+  completePowerShellSource,
+  validCompletion,
+} from "@/lib/risa-powershell-completion";
+import {
+  checkPowerShellSource,
+  isPowerShellSource,
+} from "@/lib/risa-powershell-diagnostics";
 import { validProjectRun, type ProjectScript } from "@/lib/risa-powershell-project";
 import { runPowerShellProject } from "@/lib/risa-powershell-project-run";
 import { requireAdminSession } from "@/lib/risa-staff-session";
@@ -172,7 +182,9 @@ export async function suggestPowerShell(session: string, source: string, cursor:
     return { error: "Start a PowerShell session for IntelliSense." };
   }
   try {
-    return { completion: await completePowerShellSource(config, details.id, { source, cursor }) };
+    return {
+      completion: await completePowerShellSource(config, details.id, { source, cursor }),
+    };
   } catch (error) {
     return commandFailure(error);
   }
@@ -193,7 +205,10 @@ export async function executePowerShellProject(
     !validProjectRun(scripts, entry) ||
     typeof run !== "boolean"
   ) {
-    return { error: "Invalid project or session. Project execution is limited to 64,000 characters." };
+    return {
+      error:
+        "Invalid project or session. Project execution is limited to 64,000 characters.",
+    };
   }
   const details = verifyLinuxSessionDetails(session, identity.id, config.secret);
   if (details?.profile !== "powershell") {

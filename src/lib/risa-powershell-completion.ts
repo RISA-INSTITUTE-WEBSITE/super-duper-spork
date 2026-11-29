@@ -1,4 +1,8 @@
-import { LinuxRuntimeError, runSandboxBash, type sandboxConfig } from "./risa-linux-sandbox";
+import {
+  LinuxRuntimeError,
+  runSandboxBash,
+  type sandboxConfig,
+} from "./risa-linux-sandbox";
 import { isPowerShellSource } from "./risa-powershell-diagnostics";
 
 import type { Completion, CompletionResult } from "./risa-powershell-completion-types";
@@ -25,7 +29,9 @@ const psCommand = [
 export function completionArguments(source: string, cursor: number): string[] {
   const command =
     'RISA_PS_SOURCE="$1" RISA_PS_CURSOR="$2" POWERSHELL_TELEMETRY_OPTOUT=1 "$HOME/.local/risa-powershell/pwsh" -NoLogo -NoProfile -NonInteractive -Command ' +
-    "'" + psCommand + "'";
+    "'" +
+    psCommand +
+    "'";
   return [command, "risa-completion", source, String(cursor)];
 }
 

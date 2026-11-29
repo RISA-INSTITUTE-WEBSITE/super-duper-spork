@@ -25,7 +25,9 @@ export function diagnosticArguments(source: string): string[] {
     "trap 'rm -f \"$file\"' EXIT",
     'printf "%s" "$1" > "$file"',
     'RISA_PS_FILE="$file" POWERSHELL_TELEMETRY_OPTOUT=1 "$HOME/.local/risa-powershell/pwsh" -NoLogo -NoProfile -NonInteractive -Command ' +
-      "'" + parseCommand + "'",
+      "'" +
+      parseCommand +
+      "'",
   ].join(" && ");
   return [command, "risa-parser", source];
 }
