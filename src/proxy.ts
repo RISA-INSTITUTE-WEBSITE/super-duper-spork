@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { isStudentAuthConfigured, refreshStudentSession } from "@/lib/student-auth-api";
 import { contentSecurityPolicy, newCspNonce } from "@/lib/risa-security-policy";
+import { findPhysicsPathway } from "@/lib/risa-physics-pathways";
 import {
   isStudentCsrfToken,
   newStudentCsrfToken,
@@ -79,10 +80,55 @@ async function refreshStudentSessionIfNeeded(
   return refreshedResponse;
 }
 
+/** Reject missing curriculum slugs before the global loading boundary can stream. */
+function missingPhysicsPathway(pathname: string): boolean {
+  const match = /^\/programmes\/physics\/pathways\/([^/]+)\/?$/.exec(pathname);
+  if (!match) {
+    return false;
+  }
+  try {
+    return !findPhysicsPathway(decodeURIComponent(match[1]));
+  } catch {
+    return true;
+  }
+}
+
+function pathwayNotFound(request: NextRequest, nonce: string): NextResponse {
+  const body = [
+    '<!doctype html><html lang="en"><head>',
+    '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">',
+    '<meta name="robots" content="noindex"><title>Page not found | RISA</title>',
+    '</head><body><main id="main-content">',
+    "<p>RISA Institute of Applied Sciences · 404</p><h1>Page not found</h1>",
+    "<p>This Applied Physics pathway does not exist.</p>",
+    '<p><a href="/programmes/physics/pathways">All Applied Physics pathways</a></p>',
+    "</main></body></html>",
+  ].join("");
+  return new NextResponse(request.method === "HEAD" ? null : body, {
+    status: 404,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex",
+      "Content-Security-Policy": contentSecurityPolicy(nonce),
+      "Cross-Origin-Embedder-Policy": "require-corp",
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Resource-Policy": "same-origin",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+    },
+  });
+}
+
 export async function proxy(request: NextRequest) {
   // The nonce is unique on each response and is forwarded to Next.js so
   // framework hydration scripts and inline <style> blocks get trusted nonces.
   const nonce = newCspNonce();
+  if (missingPhysicsPathway(request.nextUrl.pathname)) {
+    return pathwayNotFound(request, nonce);
+  }
   request.headers.set("x-nonce", nonce);
   request.headers.set("Content-Security-Policy", contentSecurityPolicy(nonce));
 
