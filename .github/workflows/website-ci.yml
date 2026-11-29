@@ -74,7 +74,7 @@ jobs:
             if grep -Eq '(^|/)(Dockerfile[^/]*|[^/]+\.tf(\.json)?|kustomization\.ya?ml)$|(^|/)(k8s|kubernetes|infra|terraform)/|^\.github/workflows/website-ci\.yml$' "$RUNNER_TEMP/risa-changed-files"; then
               iac=true
             fi
-            if grep -Eq '^\.github/workflows/website-ci\.yml$|^tests/security/|^src/(middleware|proxy)\.|^src/app/(api|students)/|^src/lib/.*(auth|session|security)' "$RUNNER_TEMP/risa-changed-files"; then
+            if grep -Eq '^\.github/workflows/website-ci\.yml$|^next\.config\.[^/]+$|^tests/security/|^src/(middleware|proxy)\.|^src/app/(api|students)/|^src/lib/.*(auth|session|security)' "$RUNNER_TEMP/risa-changed-files"; then
               dast=true
             fi
           fi

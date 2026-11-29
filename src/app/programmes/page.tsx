@@ -62,6 +62,25 @@ export default async function ProgrammesPage() {
           />
         )}
 
+        <section
+          aria-labelledby="physics-preview-heading"
+          className="mt-8 rounded-2xl border border-[#dce8e6] bg-white p-6"
+        >
+          <h2 id="physics-preview-heading" className="text-lg font-bold text-[#0a2035]">
+            Applied Physics curriculum preview
+          </h2>
+          <p className="mt-2 text-sm leading-7 text-slate-600">
+            Explore proposed academic pathways, independently of published courses and
+            enrolment availability.
+          </p>
+          <Link
+            href="/programmes/physics/pathways"
+            className="mt-4 inline-flex font-bold text-[#286518] hover:underline"
+          >
+            Explore Applied Physics pathways →
+          </Link>
+        </section>
+
         <div className="mt-12 flex flex-col gap-4 rounded-2xl border border-[#dce8e6] bg-white/80 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
           <div>
             <h2 className="text-lg font-bold text-[#0a2035]">
