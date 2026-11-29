@@ -16,6 +16,7 @@ export function projectRunArguments(
     'entry="$1"; mode="$2"; shift 2',
     "dir=$(mktemp -d /tmp/risa-project-XXXXXXXX) || exit 1",
     'while [ "$#" -gt 0 ]; do printf "%s" "$2" > "$dir/$1" || exit 1; shift 2; done',
+    'printf "%s" "$dir" > /tmp/risa-active-project || exit 1',
     "if [ \"$mode\" = run ]; then action=\"Set-Location '$dir'; . '$dir/$entry'\"; else action=\"Set-Location '$dir'\"; fi",
     'tmux -L risa-terminal send-keys -t risa:0.0 -l -- "$action" && tmux -L risa-terminal send-keys -t risa:0.0 Enter',
     "sleep 0.3",

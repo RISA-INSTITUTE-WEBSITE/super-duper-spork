@@ -144,3 +144,20 @@ init/status/diff/add/commit/log examples are available in the guide; use
 Open project in terminal first, and operate in the same staged directory.
 Git history is ephemeral in the sandbox, not stored with cloud backups.
 No network or remote repository authentication is provided.
+
+### Persistent Git, synchronization and tests
+
+Back up Git stores a native Git bundle of all committed refs in the user's
+private cloud row (15 KB binary maximum). Restore Git clones it into a fresh
+guest project and removes the temporary origin. Uncommitted changes are not
+included; restored files are in the terminal, not automatically in the editor.
+Automatic sync is opt-in after matching local/cloud projects, and synchronizes
+explicit saves/deletions with a conditional cloud revision. Conflicts stop
+sync without discarding local changes. Manual backup/restore disables sync.
+
+Run tests executes a selected saved .Tests.ps1 entry in a separate offline
+PowerShell process and reports its exit status. A terminating error fails;
+write assertions using throw. This is not Pester or automatic test discovery.
+PowerShellGet and PSResourceGet are installed; the guide exposes discovery,
+repository metadata, and local module commands. Online installation remains
+blocked. No remote Git credential or network access is provided.

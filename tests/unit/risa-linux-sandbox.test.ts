@@ -7,6 +7,12 @@ import {
 import { highlightPowerShell } from "@/lib/risa-powershell-highlight";
 import { completionArguments, validCompletion } from "@/lib/risa-powershell-completion";
 import { applyCompletion } from "@/lib/risa-powershell-completion-types";
+import {
+  gitBackupArguments,
+  gitRestoreArguments,
+  validGitBundle,
+} from "@/lib/risa-powershell-git";
+import { testRunArguments } from "@/lib/risa-powershell-test-run";
 import { projectRunArguments } from "@/lib/risa-powershell-project-run";
 import {
   parseProject,
@@ -333,6 +339,8 @@ describe("PowerShell multi-file project execution", () => {
     expect(validProjectRun(files, "main.ps1")).toBe(true);
     expect(validProjectRun(files, "missing.ps1")).toBe(false);
     const args = projectRunArguments(files, "main.ps1", true);
+    // Main's runner refactor must retain the active-project marker used by Git backup.
+    expect(args[0]).toContain('printf "%s" "$dir" > /tmp/risa-active-project || exit 1');
     expect(args[0]).not.toContain(files[1].source);
     expect(args.slice(4)).toEqual([
       "main.ps1",
@@ -343,5 +351,23 @@ describe("PowerShell multi-file project execution", () => {
     expect(
       validProjectRun([...files, { ...files[0], name: "MAIN.ps1" }], "main.ps1"),
     ).toBe(false);
+  });
+});
+
+describe("persistent Git and test workflows", () => {
+  it("validates bounded base64 bundles and keeps data separate from the shell", () => {
+    expect(validGitBundle("YWJjZA==")).toBe(true);
+    expect(validGitBundle("bad; command")).toBe(false);
+    expect(validGitBundle("A".repeat(20004))).toBe(false);
+    expect(gitBackupArguments()[0]).toContain("bundle create");
+    expect(gitRestoreArguments("YWJjZA==")[2]).toBe("YWJjZA==");
+  });
+
+  it("runs saved test files as literal source in a separate PowerShell process", () => {
+    const files = [{ name: "main.Tests.ps1", source: "throw 'failed'" }];
+    const args = testRunArguments(files, files[0].name);
+    expect(args[0]).toContain("exit 1");
+    expect(args[0]).not.toContain(files[0].source);
+    expect(args.slice(3)).toEqual([files[0].name, files[0].source]);
   });
 });
