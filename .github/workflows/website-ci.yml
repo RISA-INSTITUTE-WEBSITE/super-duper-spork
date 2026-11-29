@@ -338,11 +338,13 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261129031901_risa_atomic_enrolment_and_admin_audit.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261129105747_risa_lab_capacity.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261129114507_raams_foundation.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261129122000_raams_grading.sql
       - name: Verify atomic transactions and permissions
         run: |
           psql -v ON_ERROR_STOP=1 -f tests/database/enrolment-and-audit.sql
           psql -v ON_ERROR_STOP=1 -f tests/database/lab-capacity.sql
           psql -v ON_ERROR_STOP=1 -f tests/database/raams.sql
+          psql -v ON_ERROR_STOP=1 -f tests/database/raams-grading.sql
       - name: Rehearse recovery of synthetic database
         env:
           POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
@@ -356,6 +358,7 @@ jobs:
           psql -d risa_restore -v ON_ERROR_STOP=1 -f tests/database/enrolment-and-audit.sql
           psql -d risa_restore -v ON_ERROR_STOP=1 -f tests/database/lab-capacity.sql
           psql -d risa_restore -v ON_ERROR_STOP=1 -f tests/database/raams.sql
+          psql -d risa_restore -v ON_ERROR_STOP=1 -f tests/database/raams-grading.sql
 
   # Preserve the existing required status-check name in branch protection.
   required-quality-gate:

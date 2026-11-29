@@ -10,7 +10,7 @@ export const assessmentKinds = [
   "project",
   "presentation",
 ] as const;
-export const questionKinds = ["short", "numeric", "derivation", "essay", "code"] as const;
+export const questionKinds = ["short", "numeric", "derivation", "essay", "code", "practical"] as const;
 export const difficulties = ["introductory", "intermediate", "advanced"] as const;
 export const authorActions = [
   "create_plan",
@@ -39,6 +39,7 @@ export type Assessment = {
   instructions: string;
   opens_at: string;
   closes_at: string;
+  duration_minutes: number | null;
 };
 export type BankQuestion = {
   id: string;
@@ -67,7 +68,7 @@ export type AssessmentSubmission = {
   submitted_at: string;
 };
 
-async function readRows<T>(token: string, path: string): Promise<T[] | null> {
+export async function readRows<T>(token: string, path: string): Promise<T[] | null> {
   const response = await requestStudentBackend(token, "/rest/v1/" + path);
   if (!response?.ok) {
     return null;
@@ -101,7 +102,7 @@ export async function getAssessments(token: string, courseId: string) {
   }
   return readRows<Assessment>(
     token,
-    "risa_assessments?select=id,plan_id,title,kind,weight,instructions,opens_at,closes_at&order=opens_at.asc&limit=500" +
+    "risa_assessments?select=id,plan_id,title,kind,weight,instructions,opens_at,closes_at,duration_minutes&order=opens_at.asc&limit=500" +
       moduleFilter(courseId),
   );
 }
@@ -144,7 +145,7 @@ export async function getAssessmentSubmissions(
   );
 }
 
-async function writeRpc(token: string, name: string, payload: object): Promise<boolean> {
+export async function writeRpc(token: string, name: string, payload: object): Promise<boolean> {
   const response = await requestStudentBackend(token, "/rest/v1/rpc/" + name, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
