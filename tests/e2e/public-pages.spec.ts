@@ -531,7 +531,9 @@ test("homepage entrance respects reduced-motion preferences", async ({ page }) =
 
 test("Applied Physics curriculum previews", async ({ page }) => {
   await page.goto("/programmes");
-  await page.getByRole("link", { name: "Explore Applied Physics pathways →" }).click();
+  await page
+    .getByRole("link", { name: "Explore Applied Physics pathways →", exact: true })
+    .click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Applied Physics pathways",
   );

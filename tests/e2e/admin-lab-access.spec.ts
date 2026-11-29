@@ -58,7 +58,10 @@ test("verified administrator can open lab preview from administration", async ({
 }) => {
   await setLabSession(page, "admin");
   await page.goto("/admin");
-  await page.getByRole("link", { name: "Open lab preview" }).click();
+  await page
+    .getByRole("navigation", { name: "Administration navigation" })
+    .getByRole("link", { name: "Labs (private)", exact: true })
+    .click();
   await expect(page).toHaveURL(/\/admin\/labs$/);
   await expect(
     page.getByRole("link", { name: "Open Practical Workspace" }),

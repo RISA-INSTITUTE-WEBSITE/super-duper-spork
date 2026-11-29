@@ -96,6 +96,24 @@ check(
   "Search results must retain strict COEP without external image embeds",
 );
 
+for (const path of [
+  "/policies",
+  "/programmes/physics/pathways",
+  "/programmes/physics/pathways/ap09",
+]) {
+  const result = await page(path);
+  check(
+    result.headers.get("cross-origin-embedder-policy") === "require-corp",
+    path + " must retain strict COEP without external media embeds",
+  );
+}
+
+const policyDetail = await fetch(base + "/policies/nonexistent-policy");
+check(
+  policyDetail.headers.get("cross-origin-embedder-policy") === "require-corp",
+  "Policy detail routes must retain strict COEP",
+);
+
 const login = await page("/students/login");
 check(
   login.headers.get("cross-origin-embedder-policy") === "require-corp",
