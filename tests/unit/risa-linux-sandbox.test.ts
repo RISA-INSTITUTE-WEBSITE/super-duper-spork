@@ -26,6 +26,7 @@ import {
   executeLinux,
   linuxRuntimeSource,
   sandboxConfig,
+  stopLinux,
   signLinuxSession,
   verifyLinuxSession,
   verifyLinuxSessionDetails,
@@ -369,5 +370,46 @@ describe("persistent Git and test workflows", () => {
     expect(args[0]).toContain("exit 1");
     expect(args[0]).not.toContain(files[0].source);
     expect(args.slice(3)).toEqual([files[0].name, files[0].source]);
+  });
+});
+
+describe("Runtime transport resilience", () => {
+  const config = {
+    token: "fixture",
+    secret: "a-test-secret-that-is-long-enough",
+    team: "team_fixture",
+    project: "prj_fixture",
+  };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reports malformed JSON as a safe runtime error", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("not-json")));
+    await expect(executeLinux(config, "sbx_fixture", "pwd")).rejects.toThrow(
+      "Sandbox returned an invalid command response.",
+    );
+  });
+
+  it("rejects redirects and normalizes network failures", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error("private provider details"));
+    vi.stubGlobal("fetch", fetchMock);
+    await expect(executeLinux(config, "sbx_fixture", "pwd")).rejects.toThrow(
+      "Sandbox connection interrupted.",
+    );
+    expect(fetchMock.mock.calls[0][1].redirect).toBe("error");
+  });
+
+  it("treats an expired sandbox shutdown as already stopped", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(null, { status: 410 })),
+    );
+    await expect(stopLinux(config, "sbx_fixture")).resolves.toBeUndefined();
+  });
+
+  it("cleans up temporary PowerShell test projects", () => {
+    expect(
+      testRunArguments([{ name: "main.Tests.ps1", source: "" }], "main.Tests.ps1")[0],
+    ).toContain("trap 'rm -rf");
   });
 });

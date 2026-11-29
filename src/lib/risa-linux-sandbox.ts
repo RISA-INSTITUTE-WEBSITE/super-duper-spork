@@ -1,10 +1,23 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { isLinuxProfile, linuxProfiles, type LinuxProfile } from "./risa-linux-profiles";
+import { reportRuntimeFailure } from "./risa-runtime-observability";
 
 export const sessionDuration = 300_000;
 
-type LinuxSession = { id: string; user: string; expires: number; profile?: LinuxProfile };
+type LinuxSession = {
+  id: string;
+  user: string;
+  expires: number;
+  profile?: LinuxProfile;
+  lease?: string;
+};
+
+function validLease(lease: unknown): boolean {
+  return (
+    lease === undefined || (typeof lease === "string" && /^[a-f0-9-]{36}$/.test(lease))
+  );
+}
 
 export function signLinuxSession(data: LinuxSession, secret: string): string {
   const payload = Buffer.from(JSON.stringify(data)).toString("base64url");
@@ -19,7 +32,8 @@ function validSession(data: LinuxSession, user: string): boolean {
     data.expires > Date.now() &&
     typeof data.id === "string" &&
     /^[a-zA-Z0-9_-]{1,128}$/.test(data.id) &&
-    (data.profile === undefined || isLinuxProfile(data.profile))
+    (data.profile === undefined || isLinuxProfile(data.profile)) &&
+    validLease(data.lease)
   );
 }
 
@@ -28,7 +42,7 @@ export function verifyLinuxSessionDetails(
   user: string,
   secret: string,
 ): LinuxSession | null {
-  if (value.length > 1024) {
+  if (typeof value !== "string" || value.length > 1024) {
     return null;
   }
   const [payload, signature, extra] = value.split(".");
@@ -79,6 +93,7 @@ export class LinuxRuntimeError extends Error {
   constructor(
     message: string,
     readonly sessionEnded = false,
+    readonly status?: number,
   ) {
     super(message);
   }
@@ -87,6 +102,7 @@ export class LinuxRuntimeError extends Error {
 async function request(config: Config, path: string, body: object) {
   const url = new URL(path, "https://api.vercel.com");
   url.searchParams.set("teamId", config.team);
+  const started = Date.now();
   const response = await fetch(url, {
     method: "POST",
     headers: {
@@ -94,14 +110,20 @@ async function request(config: Config, path: string, body: object) {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
+    redirect: "error",
     cache: "no-store",
     signal: AbortSignal.timeout(45_000),
+  }).catch(() => {
+    reportRuntimeFailure("transport", Date.now() - started);
+    throw new LinuxRuntimeError("Sandbox connection interrupted. Check before retrying.");
   });
   if (!response.ok) {
-    await response.body?.cancel();
+    await response.body?.cancel().catch(() => undefined);
+    reportRuntimeFailure("provider", Date.now() - started, response.status);
     throw new LinuxRuntimeError(
       "Sandbox request failed (HTTP " + response.status + ").",
       response.status === 404 || response.status === 410,
+      response.status,
     );
   }
   return response;
@@ -142,8 +164,14 @@ export async function startLinux(
 }
 
 export async function stopLinux(config: Config, id: string) {
-  const response = await request(config, "/v2/sandboxes/sessions/" + id + "/stop", {});
-  await response.body?.cancel();
+  try {
+    const response = await request(config, "/v2/sandboxes/sessions/" + id + "/stop", {});
+    await response.body?.cancel();
+  } catch (error) {
+    if (!(error instanceof LinuxRuntimeError) || !error.sessionEnded) {
+      throw error;
+    }
+  }
 }
 
 // This script runs only inside the disposable microVM, never in Next.js.
@@ -158,6 +186,30 @@ const shell = [
 
 export async function executeLinux(config: Config, id: string, command: string) {
   return runSandboxBash(config, id, [shell, "risa-terminal", command]);
+}
+
+type CommandEntry = {
+  stream?: unknown;
+  data?: unknown;
+  command?: { exitCode?: number };
+};
+
+function parseCommandEntry(value: string): CommandEntry {
+  try {
+    const entry: unknown = JSON.parse(value);
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new Error("Invalid entry");
+    }
+    return entry as CommandEntry;
+  } catch {
+    throw new LinuxRuntimeError("Sandbox returned an invalid command response.");
+  }
+}
+
+function assertResponseLimit(received: number) {
+  if (received > 2_000_000) {
+    throw new LinuxRuntimeError("Command response exceeded the safety limit.");
+  }
 }
 
 export async function runSandboxBash(config: Config, id: string, args: string[]) {
@@ -179,6 +231,7 @@ export async function runSandboxBash(config: Config, id: string, args: string[])
   let output = "";
   const status: { exitCode: number | null } = { exitCode: null };
   let truncated = false;
+  let received = 0;
   function line(value: string) {
     if (!value.trim()) {
       return;
@@ -186,7 +239,7 @@ export async function runSandboxBash(config: Config, id: string, args: string[])
     if (value.length > 256_000) {
       throw new LinuxRuntimeError("Command output exceeded the safety limit.");
     }
-    const entry = JSON.parse(value);
+    const entry = parseCommandEntry(value);
     if (entry.stream === "error") {
       throw new LinuxRuntimeError("Sandbox could not complete the command.");
     }
@@ -200,8 +253,8 @@ export async function runSandboxBash(config: Config, id: string, args: string[])
         truncated = true;
       }
     }
-    if (typeof entry.command?.exitCode === "number") {
-      status.exitCode = entry.command.exitCode;
+    if (Number.isInteger(entry.command?.exitCode)) {
+      status.exitCode = entry.command!.exitCode as number;
     }
   }
   try {
@@ -210,6 +263,8 @@ export async function runSandboxBash(config: Config, id: string, args: string[])
       if (chunk.done) {
         break;
       }
+      received += chunk.value.byteLength;
+      assertResponseLimit(received);
       pending += decoder.decode(chunk.value, { stream: true });
       const lines = pending.split("\n");
       pending = lines.pop() ?? "";
@@ -221,6 +276,9 @@ export async function runSandboxBash(config: Config, id: string, args: string[])
       }
     }
     line(pending + decoder.decode());
+  } catch (error) {
+    reportRuntimeFailure("command_stream", 0);
+    throw error;
   } finally {
     await reader.cancel().catch(() => undefined);
   }
