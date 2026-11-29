@@ -95,22 +95,33 @@ function SubmissionContent({
   );
 }
 
+function AttemptStart({courseId,assessmentId,duration}:{courseId:string;assessmentId:string;duration:number}) {
+  return <form action={startAssessmentAction} className="space-y-3">
+    <input type="hidden" name="courseId" value={courseId}/>
+    <input type="hidden" name="assessmentId" value={assessmentId}/>
+    <p>Time limit: {duration} minutes or until the assessment closes, whichever comes first. Starting cannot be undone.</p>
+    <button className="rounded-xl bg-[#286518] px-5 py-3 font-bold text-white">Start timed assessment</button>
+  </form>;
+}
+
 function TimedSubmission({courseId,assessmentId,questions,submitted,open,duration,attempts}:{courseId:string;assessmentId:string;questions:AssessmentQuestion[];submitted?:AssessmentSubmission;open:boolean;duration:number|null;attempts:Attempt[]|null}) {
-  const attempt=attempts?.[0];
-  if (duration && attempts===null) {
+  const props={courseId,assessmentId,questions,submitted};
+  if (!duration || submitted) {
+    return <SubmissionContent {...props} open={open}/>;
+  }
+  if (attempts===null) {
     return <p role="alert">Attempt service unavailable.</p>;
   }
-  if (duration && !attempt && open && !submitted) {
-    return <form action={startAssessmentAction} className="space-y-3">
-      <input type="hidden" name="courseId" value={courseId}/>
-      <input type="hidden" name="assessmentId" value={assessmentId}/>
-      <p>Time limit: {duration} minutes or until the assessment closes, whichever comes first. Starting cannot be undone.</p>
-      <button className="rounded-xl bg-[#286518] px-5 py-3 font-bold text-white">Start timed assessment</button>
-    </form>;
+  const attempt=attempts[0];
+  if (!open) {
+    return <SubmissionContent {...props} open={false}/>;
   }
-  const available=open&&(!duration||Boolean(attempt&&Date.parse(attempt.deadline)>Date.now()));
-  return <>{attempt&&available&&!submitted&&<AssessmentCountdown deadline={attempt.deadline}/>}
-    <SubmissionContent courseId={courseId} assessmentId={assessmentId} questions={questions} submitted={submitted} open={available}/>
+  if (!attempt) {
+    return <AttemptStart courseId={courseId} assessmentId={assessmentId} duration={duration}/>;
+  }
+  const available=assessmentWindow({opens_at:attempt.started_at,closes_at:attempt.deadline})==="open";
+  return <>{available&&<AssessmentCountdown deadline={attempt.deadline}/>}
+    <SubmissionContent {...props} open={available}/>
   </>;
 }
 

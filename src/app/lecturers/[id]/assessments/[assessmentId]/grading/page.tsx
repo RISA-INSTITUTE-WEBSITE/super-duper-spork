@@ -72,6 +72,24 @@ async function MarkingWorkspace({ctx,token,questions,bank,rules,submission,planI
   </>;
 }
 
+function GradingContent({ctx,token,questions,bank,rules,submissions,draft,duration,submissionId,planId}:{ctx:Context;token:string;questions:AssessmentQuestion[]|null;bank:BankQuestion[]|null;rules:MarkRule[]|null;submissions:AssessmentSubmission[]|null;draft:boolean;duration:number|null;submissionId?:string;planId:string}) {
+  if (questions===null||bank===null||rules===null||submissions===null) {
+    return <p role="alert">Assessment data unavailable.</p>;
+  }
+  const selected=submissions.find((s)=>s.id===submissionId);
+  return draft?<>
+        <form action={configureDurationAction} className={panel}><ContextFields {...ctx}/>
+          <label className="block">Duration in minutes (blank = untimed)<input name="minutes" type="number" min={1} max={360} defaultValue={duration??""} className={field}/></label>
+          <button className={button}>Save duration</button>
+        </form>
+        {questions.map((question)=><RuleEditor key={question.id} ctx={ctx} question={question} rule={rules.find((item)=>item.question_id===question.id)}/>)}
+      </>:<>
+        <h2 className="text-xl font-bold">Select submission</h2>
+        {submissions.map((s)=><Link key={s.id} className="block break-all font-semibold text-[#286518]" href={"?submission="+s.id}>{s.student_id} · {s.submitted_at}</Link>)}
+        {selected&&<MarkingWorkspace ctx={ctx} token={token} questions={questions} bank={bank} rules={rules} submission={selected} planId={planId}/>}
+      </>;
+}
+
 export default async function GradingPage({params,searchParams}:{params:Promise<{id:string;assessmentId:string}>;searchParams:Promise<{submission?:string;result?:string}>}) {
   const {id,assessmentId}=await params;
   const {token}=await requireAssessmentStaff(id);
@@ -85,23 +103,10 @@ export default async function GradingPage({params,searchParams}:{params:Promise<
   }
   const ctx={courseId:id,assessmentId};
   const rules=questions===null?null:await getMarkRules(token,id,questions.map((q)=>q.id));
-  const selected=submissions?.find((s)=>s.id===query.submission);
   return <main id="main-content" className="mx-auto w-full max-w-5xl flex-1 space-y-5 px-5 py-10">
     <Link className="font-bold text-[#286518]" href={"/lecturers/"+id+"/assessments/"+assessmentId}>← Assessment builder</Link>
     <h1 className="text-3xl font-bold">{assessment.title} — marking</h1>
     {query.result&&<p role="status">{query.result==="saved"?"Saved.":"Operation rejected. Check rubric, permissions or frozen publication status."}</p>}
-    {questions===null||bank===null||rules===null||submissions===null?<p role="alert">Assessment data unavailable.</p>:(
-      plan.status==="draft"?<>
-        <form action={configureDurationAction} className={panel}><ContextFields {...ctx}/>
-          <label className="block">Duration in minutes (blank = untimed)<input name="minutes" type="number" min={1} max={360} defaultValue={assessment.duration_minutes??""} className={field}/></label>
-          <button className={button}>Save duration</button>
-        </form>
-        {questions.map((question)=><RuleEditor key={question.id} ctx={ctx} question={question} rule={rules.find((item)=>item.question_id===question.id)}/>)}
-      </>:<>
-        <h2 className="text-xl font-bold">Select submission</h2>
-        {submissions.map((s)=><Link key={s.id} className="block break-all font-semibold text-[#286518]" href={"?submission="+s.id}>{s.student_id} · {s.submitted_at}</Link>)}
-        {selected&&<MarkingWorkspace ctx={ctx} token={token} questions={questions} bank={bank} rules={rules} submission={selected} planId={plan.id}/>}
-      </>
-    )}
+    <GradingContent ctx={ctx} token={token} questions={questions} bank={bank} rules={rules} submissions={submissions} draft={plan.status==="draft"} duration={assessment.duration_minutes} submissionId={query.submission} planId={plan.id}/>
   </main>;
 }
