@@ -37,6 +37,10 @@ export function validGradebookOffset(value: number) {
   return Number.isInteger(value) && value >= 0 && value <= 1000000;
 }
 
+function validGradebook(data: Gradebook | null): data is Gradebook {
+  return Array.isArray(data?.rows) && Array.isArray(data?.analytics?.bands);
+}
+
 export async function getGradebook(token: string, planId: string, offset: number): Promise<Gradebook|null> {
   if (!uuidPattern.test(planId) || !validGradebookOffset(offset)) {
     return null;
@@ -49,7 +53,7 @@ export async function getGradebook(token: string, planId: string, offset: number
   }
   try {
     const data=await response.json() as Gradebook;
-    return Array.isArray(data?.rows) && Array.isArray(data?.analytics?.bands) ? data : null;
+    return validGradebook(data) ? data : null;
   } catch {
     return null;
   }
