@@ -1,6 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
+import { randomUUID } from "node:crypto";
 
 import {
   initializeLinuxShell,
@@ -30,6 +31,7 @@ import {
 } from "@/lib/risa-powershell-git";
 import { runPowerShellTests } from "@/lib/risa-powershell-test-run";
 import { requestStudentBackend } from "@/lib/student-auth-api";
+import { reserveLabSlot, releaseLabSlot } from "@/lib/risa-lab-capacity";
 import { requireAdminSession } from "@/lib/risa-staff-session";
 import {
   executeLinux,
@@ -39,7 +41,6 @@ import {
   signLinuxSession,
   startLinux,
   stopLinux,
-  verifyLinuxSession,
   verifyLinuxSessionDetails,
 } from "@/lib/risa-linux-sandbox";
 
@@ -49,7 +50,7 @@ async function runtimeSandboxConfig() {
 }
 
 export async function startLinuxSession(profile: LinuxProfile = "ubuntu") {
-  const { identity } = await requireAdminSession();
+  const { identity, token } = await requireAdminSession();
   if (!isLinuxProfile(profile)) {
     return { error: "Invalid Linux environment." };
   }
@@ -60,6 +61,10 @@ export async function startLinuxSession(profile: LinuxProfile = "ubuntu") {
         "Linux runtime credentials are unavailable. Check the project OIDC and signing secret.",
     };
   }
+  const lease = randomUUID();
+  if (!(await reserveLabSlot(token, lease))) {
+    return { error: "Lab capacity unavailable. End your existing session or retry after seven minutes." };
+  }
   try {
     const expires = Date.now() + sessionDuration;
     const id = await startLinux(config, profile);
@@ -69,12 +74,12 @@ export async function startLinuxSession(profile: LinuxProfile = "ubuntu") {
         ? await initializeLinuxShell(config, id, profile)
         : "Arch Linux ready. Enter a non-interactive Bash command.";
     } catch (error) {
-      await stopLinux(config, id).catch(() => undefined);
+      await stopLinux(config, id).then(() => releaseLabSlot(token, lease)).catch(() => undefined);
       throw error;
     }
     return {
       session: signLinuxSession(
-        { id, user: identity.id, expires, profile },
+        { id, user: identity.id, expires, profile, lease },
         config.secret,
       ),
       expires,
@@ -316,17 +321,20 @@ export async function testPowerShellProject(
 }
 
 export async function endLinuxSession(session: string) {
-  const { identity } = await requireAdminSession();
+  const { identity, token } = await requireAdminSession();
   const config = await runtimeSandboxConfig();
   if (!config || typeof session !== "string") {
     return { error: "Invalid session." };
   }
-  const id = verifyLinuxSession(session, identity.id, config.secret);
-  if (!id) {
+  const details = verifyLinuxSessionDetails(session, identity.id, config.secret);
+  if (!details) {
     return { error: "Session expired or invalid." };
   }
   try {
-    await stopLinux(config, id);
+    await stopLinux(config, details.id);
+    if (details.lease) {
+      await releaseLabSlot(token, details.lease);
+    }
     return { stopped: true };
   } catch {
     return { error: "Could not confirm shutdown. The sandbox expires automatically." };
