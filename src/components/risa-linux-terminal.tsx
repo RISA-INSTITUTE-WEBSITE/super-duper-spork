@@ -315,7 +315,11 @@ export function LinuxTerminal({ active }: { active: boolean }) {
         accept(await restorePowerShellGit(session));
       } else {
         const result = await backupPowerShellGit(session);
-        setGitNotice(result.saved ? "Committed Git history backed up." : (result.error ?? "Git backup failed."));
+        setGitNotice(
+          "error" in result
+            ? (result.error ?? "Git backup failed.")
+            : "Committed Git history backed up.",
+        );
       }
     });
   }
