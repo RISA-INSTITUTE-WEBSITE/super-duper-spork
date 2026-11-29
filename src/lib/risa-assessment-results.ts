@@ -41,6 +41,9 @@ export type PublishedResult = {
   final_mark: number;
   components: Grade["components"];
   published_at: string;
+  original_final_mark?: number;
+  amended_at?: string | null;
+  version?: number;
 };
 export type Reassessment = {
   id: string;
@@ -107,7 +110,7 @@ export async function getPublishedResults(token: string, studentId: string) {
   }
   return readRows<PublishedResult>(
     token,
-    "risa_published_results?select=id,course_id,plan_title,period,final_mark,components,published_at&student_id=eq." +
+    "risa_current_results?select=id,course_id,plan_title,period,final_mark,components,published_at,original_final_mark,amended_at,version&student_id=eq." +
       studentId +
       "&order=published_at.desc&limit=100",
   );

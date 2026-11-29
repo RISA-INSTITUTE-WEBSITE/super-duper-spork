@@ -73,6 +73,8 @@ export type AssessmentSubmission = {
   student_id: string;
   answers: Record<string, string>;
   submitted_at: string;
+  integrity_attested?: boolean;
+  integrity_digest?: string | null;
 };
 
 export async function readRows<T>(token: string, path: string): Promise<T[] | null> {
@@ -146,7 +148,7 @@ export async function getAssessmentSubmissions(
   }
   return readRows<AssessmentSubmission>(
     token,
-    "risa_assessment_submissions?select=id,assessment_id,student_id,answers,submitted_at&order=submitted_at.desc&limit=100&assessment_id=eq." +
+    "risa_assessment_submissions?select=id,assessment_id,student_id,answers,submitted_at,integrity_attested,integrity_digest&order=submitted_at.desc&limit=100&assessment_id=eq." +
       assessmentId +
       (studentId ? "&student_id=eq." + studentId : ""),
   );
@@ -245,4 +247,11 @@ export function assessmentDate(value: string) {
 
 export function totalWeight(items: Pick<Assessment, "weight">[]) {
   return items.reduce((total, item) => total + item.weight, 0);
+}
+
+export async function submitAttestedAssessment(token:string,assessmentId:string,answers:Record<string,string>) {
+  if (!uuidPattern.test(assessmentId)||!validAnswers(answers)) {
+    return false;
+  }
+  return writeRpc(token,"risa_raams_attested_submit",{p_assessment:assessmentId,p_answers:answers,p_attested:true});
 }

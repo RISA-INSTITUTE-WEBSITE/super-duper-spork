@@ -41,6 +41,9 @@ function SubmissionContent({
           Submitted at {assessmentDate(submitted.submitted_at)} SAST. Your answers are
           recorded.
         </p>
+        <p className="text-sm break-all">Receipt: {submitted.id}</p>
+        {submitted.integrity_digest && <p className="text-xs break-all">Integrity fingerprint: {submitted.integrity_digest}</p>}
+        <p className="text-sm">{submitted.integrity_attested ? "Declaration recorded." : "No declaration recorded for this legacy submission."}</p>
         {questions.map((question) => (
           <article
             key={question.id}
@@ -88,6 +91,7 @@ function SubmissionContent({
         One final submission only. Answer all questions before the deadline. Keep a local
         copy until submission is confirmed.
       </p>
+      <label className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-4"><input type="checkbox" name="integrity" value="confirmed" required/><span>I confirm these answers are my own work and I followed the assessment instructions.</span></label>
       <button className="rounded-xl bg-[#286518] px-5 py-3 font-bold text-white">
         Submit final answers
       </button>
