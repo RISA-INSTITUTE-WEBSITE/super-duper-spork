@@ -225,6 +225,7 @@ export default async function StudentDashboardPage() {
       </div>
       <div className="my-6 flex flex-wrap gap-4 text-sm font-bold text-[#286518]">
         <Link href="/lecturers">Lecturer dashboard →</Link>
+        <Link href="/students/results">Academic results →</Link>
       </div>
       <section
         aria-labelledby="welcome-heading"

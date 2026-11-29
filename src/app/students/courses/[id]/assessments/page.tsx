@@ -55,6 +55,7 @@ export default async function ModuleAssessments({
         ← Module
       </Link>
       <h1 className="text-3xl font-bold">Module assessments</h1>
+      <Link className="font-bold text-[#286518]" href="/students/results">My academic results →</Link>
       {plans === null || assessments === null ? (
         <p role="alert">Assessments unavailable.</p>
       ) : (
