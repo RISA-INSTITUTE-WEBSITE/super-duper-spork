@@ -123,7 +123,10 @@ export default async function ModuleReviews({
         {count ?? "—"} enrolled learners · {submissions?.length ?? "—"} recent submissions
         (up to 100)
       </p>
-      <Link className="font-bold text-[#286518]" href={"/lecturers/" + id + "/assessments"}>
+      <Link
+        className="font-bold text-[#286518]"
+        href={"/lecturers/" + id + "/assessments"}
+      >
         Assessment centre →
       </Link>
       <p className="text-sm text-slate-600">

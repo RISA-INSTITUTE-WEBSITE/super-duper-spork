@@ -36,7 +36,10 @@ window and duplication, immutable records, and role isolation. It reruns the
 tests after restoring a synthetic database. Full hosted migration replay and
 real-account browser acceptance are still required.
 
-Apply the additive migration to the RISA Supabase project only after the
-isolated database gate passes, and verify RLS and RPC grants before merging.
-No institutional grading policy or production assessments are created by
-this migration.
+The additive migration was applied to the RISA Supabase project on
+29 November 2026, after the isolated database and backup-restore tests passed.
+Migration history: `20261129114507_raams_foundation`. Read-only catalog checks
+confirmed RLS on all five tables, no anonymous reads and no direct application
+INSERT, UPDATE or DELETE permissions. No new security advisor findings were
+introduced. Existing leaked-password protection and private lab-slot notices
+remain. No production assessment or grading policy was created.

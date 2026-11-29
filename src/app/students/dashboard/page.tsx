@@ -72,7 +72,10 @@ function EnrolledCoursesContent({ courses }: { courses: EnrolledCourse[] | null 
               </span>
             </Link>
             {course.status === "active" && (
-              <Link href={"/students/courses/" + course.id + "/assessments"} className="inline-flex min-h-10 items-center text-sm font-bold text-[#286518] hover:underline">
+              <Link
+                href={"/students/courses/" + course.id + "/assessments"}
+                className="inline-flex min-h-10 items-center text-sm font-bold text-[#286518] hover:underline"
+              >
                 Assessments
               </Link>
             )}
