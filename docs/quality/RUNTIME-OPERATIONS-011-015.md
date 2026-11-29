@@ -58,5 +58,9 @@ a full hosted restore drill remain unverified. Review:
 https://supabase.com/docs/guides/platform/backups
 https://supabase.com/dashboard/project/zaruopeqlndkxltqlpeh/database/backups/scheduled
 
-Deploy the lab-slot migration before merging the application. If the migration
-is absent, new sessions fail closed; existing sessions still expire naturally.
+The lab-slot migration was applied to the dedicated RISA Supabase project on
+29 November 2026 as `20261129105747_risa_lab_capacity`. Catalog checks confirmed
+RLS, denied direct application-role access and denied anonymous RPC execution.
+The private table intentionally has no permissive RLS policies. No live student
+records were changed. If the migration is absent in another environment, new
+sessions fail closed; existing sessions still expire naturally.

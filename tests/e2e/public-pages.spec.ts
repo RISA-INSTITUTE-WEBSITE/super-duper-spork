@@ -555,3 +555,11 @@ test("Applied Physics curriculum previews", async ({ page }) => {
   await page.getByRole("link", { name: "All Applied Physics pathways" }).click();
   await expect(page.getByRole("article")).toHaveCount(12);
 });
+
+test("invalid pathway suffixes return an actual 404", async ({ request }) => {
+  for (const suffix of [".bak", ".backup", ".txt", "~"]) {
+    const response = await request.get("/programmes/physics/pathways/ap01" + suffix);
+    expect(response.status()).toBe(404);
+    expect(response.headers()["x-robots-tag"]).toBe("noindex");
+  }
+});
