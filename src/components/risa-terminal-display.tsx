@@ -103,7 +103,7 @@ export function TerminalDisplay({ transcript }: { transcript: string }) {
         style={{ fontSize: font }}
         className={(expanded ? "h-[70vh]" : "h-96") + " overflow-auto p-4 font-mono leading-relaxed text-green-200 " + (wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre")}
       >
-        {pieces.map((piece, index) => piece.match
+        {transcript && pieces.map((piece, index) => piece.match
           ? <mark key={index} className="bg-amber-300 text-slate-950">{piece.text}</mark>
           : <span key={index}>{piece.text}</span>)}
       </pre>

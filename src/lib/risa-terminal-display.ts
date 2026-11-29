@@ -35,16 +35,7 @@ export function searchOutput(output: string, query: string): { text: string; mat
     return [{ text: output, match: false }];
   }
   const result: { text: string; match: boolean }[] = [];
-  const escaped = query.replace(/[.*+?^$(){}|[\]\\]/g, "\\  const haystack = output.toLowerCase();
-  const needle = query.toLowerCase();
-  let start = 0;
-  let index = haystack.indexOf(needle);
-  while (index >= 0 && result.length < 2000) {
-    result.push({ text: output.slice(start, index), match: false });
-    result.push({ text: output.slice(index, index + query.length), match: true });
-    start = index + query.length;
-    index = haystack.indexOf(needle, start);
-  }");
+  const escaped = query.replace(/[.*+?^$(){}|[\]\\]/g, (value) => "\\" + value);
   const pattern = new RegExp(escaped, "gi");
   let start = 0;
   for (const match of output.matchAll(pattern)) {
