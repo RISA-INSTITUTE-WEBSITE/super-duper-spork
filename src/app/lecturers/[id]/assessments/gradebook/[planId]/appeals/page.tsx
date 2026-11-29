@@ -52,6 +52,13 @@ async function SelectedAppeal({ctx,item,token}:{ctx:Context;item:StaffAppeal;tok
   </article>;
 }
 
+function AppealOperationStatus({ result }: { result?: string }) {
+  if (!result) {
+    return null;
+  }
+  return <p role="status">{result==="saved"?"Operation recorded.":"Operation rejected. Check permissions and mark bounds."}</p>;
+}
+
 export default async function AppealsPage({params,searchParams}:{params:Promise<{id:string;planId:string}>;searchParams:Promise<{appeal?:string;result?:string}>}) {
   const {id,planId}=await params;
   const {token,identity}=await requireAssessmentStaff(id);
@@ -65,7 +72,7 @@ export default async function AppealsPage({params,searchParams}:{params:Promise<
     <Link className="font-bold text-[#286518]" href={"/lecturers/"+id+"/assessments/gradebook/"+planId}>← Gradebook</Link>
     <h1 className="text-3xl font-bold">Academic appeals</h1>
     <p>Corrections create a new released version; original marks and results remain unchanged. An independent administrator must approve a proposal.</p>
-    {query.result&&<p role="status">{query.result==="saved"?"Operation recorded.":"Operation rejected. Check permissions and mark bounds."}</p>}
+    <AppealOperationStatus result={query.result}/>
     {items===null&&<p role="alert">Appeals unavailable.</p>}
     {items?.length===0&&<p>No appeals.</p>}
     {items?.map(item=><Link key={item.id} className="block break-all font-bold text-[#286518]" href={"?appeal="+item.id}>{item.student_id} · {item.status}</Link>)}
