@@ -345,7 +345,7 @@ test("Linux terminal display controls preserve the transcript", async ({ page })
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Linux terminal" }).click();
   const terminal = page.getByRole("region", { name: "Linux Terminal" });
-  const output = terminal.getByLabel("Terminal output");
+  const output = terminal.getByLabel("Terminal output", { exact: true });
   await expect(output).toContainText("Start an isolated Linux session.");
   await terminal.getByLabel("Terminal font size").selectOption("18");
   await expect(output).toHaveCSS("font-size", "18px");
