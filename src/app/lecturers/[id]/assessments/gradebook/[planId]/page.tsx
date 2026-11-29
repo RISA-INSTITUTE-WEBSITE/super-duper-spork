@@ -369,8 +369,16 @@ export default async function GradebookPage({
         ← Assessment centre
       </Link>
       <h1 className="text-3xl font-bold">{plan.title} — Gradebook</h1>
-      <Link className={link} href={"/lecturers/"+id+"/assessments/gradebook/"+planId+"/appeals"}>Result appeals and amendments →</Link>
-      <p className="text-sm">Gradebook statistics are based on original marking; approved amendments appear in the academic record and appeals workspace.</p>
+      <Link
+        className={link}
+        href={"/lecturers/" + id + "/assessments/gradebook/" + planId + "/appeals"}
+      >
+        Result appeals and amendments →
+      </Link>
+      <p className="text-sm">
+        Gradebook statistics are based on original marking; approved amendments appear in
+        the academic record and appeals workspace.
+      </p>
       {query.result && (
         <p role="status">
           {query.result === "saved"

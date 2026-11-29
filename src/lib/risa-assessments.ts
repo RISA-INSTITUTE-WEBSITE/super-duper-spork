@@ -249,9 +249,17 @@ export function totalWeight(items: Pick<Assessment, "weight">[]) {
   return items.reduce((total, item) => total + item.weight, 0);
 }
 
-export async function submitAttestedAssessment(token:string,assessmentId:string,answers:Record<string,string>) {
-  if (!uuidPattern.test(assessmentId)||!validAnswers(answers)) {
+export async function submitAttestedAssessment(
+  token: string,
+  assessmentId: string,
+  answers: Record<string, string>,
+) {
+  if (!uuidPattern.test(assessmentId) || !validAnswers(answers)) {
     return false;
   }
-  return writeRpc(token,"risa_raams_attested_submit",{p_assessment:assessmentId,p_answers:answers,p_attested:true});
+  return writeRpc(token, "risa_raams_attested_submit", {
+    p_assessment: assessmentId,
+    p_answers: answers,
+    p_attested: true,
+  });
 }

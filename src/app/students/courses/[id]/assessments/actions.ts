@@ -25,7 +25,9 @@ export async function submitAssessmentAction(form: FormData) {
         : [],
     ),
   );
-  const saved = form.get("integrity") === "confirmed" && await submitAttestedAssessment(token, assessmentId, answers);
+  const saved =
+    form.get("integrity") === "confirmed" &&
+    (await submitAttestedAssessment(token, assessmentId, answers));
   const path = "/students/courses/" + courseId + "/assessments/" + assessmentId;
   revalidatePath(path);
   redirect(path + "?result=" + (saved ? "submitted" : "failed"));

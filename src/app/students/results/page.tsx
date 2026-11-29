@@ -52,7 +52,11 @@ function ResultCard({
       </p>
       <h2 className="text-xl font-bold">{item.plan_title}</h2>
       <p className="text-3xl font-bold">{item.final_mark}%</p>
-      {item.amended_at && <p>Amended result · original {item.original_final_mark}% · version {item.version}</p>}
+      {item.amended_at && (
+        <p>
+          Amended result · original {item.original_final_mark}% · version {item.version}
+        </p>
+      )}
       <p className="text-sm">Released {assessmentDate(item.published_at)} SAST</p>
       {item.components.map((component) => (
         <div key={component.id} className="space-y-1">
@@ -118,11 +122,13 @@ export default async function ResultsPage({
         ← My learning
       </Link>
       <h1 className="text-3xl font-bold">My academic results</h1>
-      <Link className="font-bold text-[#286518]" href="/students/results/transcript">Academic record and print →</Link>
+      <Link className="font-bold text-[#286518]" href="/students/results/transcript">
+        Academic record and print →
+      </Link>
       <p>Only independently approved and released results appear here.</p>
       {result && (
         <p role="status">
-          {["saved","appeal_saved"].includes(result)
+          {["saved", "appeal_saved"].includes(result)
             ? "Request recorded."
             : "Request not accepted. A request may already exist."}
         </p>
@@ -134,8 +140,16 @@ export default async function ResultsPage({
       {results?.length === 0 && <p>No results have been published yet.</p>}
       {results?.map((item) => (
         <section key={item.id} className="space-y-3">
-          <ResultCard item={item} request={requests?.find((request)=>request.result_id===item.id)} available={requests!==null}/>
-          <StudentAppeal item={item} appeal={appeals?.find(appeal=>appeal.result_id===item.id)} available={appeals!==null}/>
+          <ResultCard
+            item={item}
+            request={requests?.find((request) => request.result_id === item.id)}
+            available={requests !== null}
+          />
+          <StudentAppeal
+            item={item}
+            appeal={appeals?.find((appeal) => appeal.result_id === item.id)}
+            available={appeals !== null}
+          />
         </section>
       ))}
     </main>
