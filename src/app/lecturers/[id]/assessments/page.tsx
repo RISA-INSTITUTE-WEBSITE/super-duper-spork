@@ -235,6 +235,14 @@ function PlanCard({
       <p className="text-sm font-semibold capitalize">
         {plan.status} · {weight}% total weighting
       </p>
+      {!draft && (
+        <Link
+          className={link}
+          href={"/lecturers/" + courseId + "/assessments/gradebook/" + plan.id}
+        >
+          Gradebook, moderation and analytics →
+        </Link>
+      )}
       {items.map((item) => (
         <div key={item.id} className="rounded-lg border border-slate-200 p-3">
           <Link
