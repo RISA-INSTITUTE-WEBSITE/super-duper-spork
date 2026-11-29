@@ -237,6 +237,10 @@ function optionalProfileUpdateDate(value: unknown): { updatedAt?: string } {
   return typeof value === "string" ? { updatedAt: value } : {};
 }
 
+function isConfirmedIdentity(confirmedAt: unknown, anonymous: unknown): boolean {
+  return typeof confirmedAt === "string" && anonymous !== true;
+}
+
 function parseStudentIdentity(data: unknown): StudentIdentity | null {
   if (!data || typeof data !== "object") {
     return null;
@@ -254,8 +258,7 @@ function parseStudentIdentity(data: unknown): StudentIdentity | null {
   if (
     typeof user.id !== "string" ||
     typeof user.email !== "string" ||
-    typeof user.email_confirmed_at !== "string" ||
-    user.is_anonymous === true
+    !isConfirmedIdentity(user.email_confirmed_at, user.is_anonymous)
   ) {
     return null;
   }

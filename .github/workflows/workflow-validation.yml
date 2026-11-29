@@ -21,3 +21,31 @@ jobs:
           persist-credentials: false
       - name: Validate all workflows
         run: docker run --rm -v "$PWD:/repo:ro" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+
+  format-preview:
+    name: Temporary formatting preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Format changed sources (no push)
+        run: |
+          npm exec prettier -- --write src/lib/risa-course-enrolment.ts src/lib/student-auth-api.ts tests/unit/risa-course-enrolment.test.ts tests/unit/risa-enrolment-review-action.test.ts tests/unit/student-auth-api.test.ts
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+          import { readFileSync } from "node:fs";
+          const files = execFileSync("git", ["diff", "--name-only", "-z"], { encoding: "utf8" }).split("\0").filter(Boolean);
+          for (const path of files) {
+            const data = readFileSync(path).toString("base64");
+            for (let offset = 0; offset < data.length; offset += 2000) {
+              process.stdout.write("RISA_FORMAT " + JSON.stringify({ path, offset, data: data.slice(offset, offset + 2000) }) + "\n");
+            }
+          }
+          NODE
