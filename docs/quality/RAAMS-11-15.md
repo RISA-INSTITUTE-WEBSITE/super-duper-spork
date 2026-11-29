@@ -29,5 +29,8 @@ Moderation records and published snapshots are retained. The gradebook is
 linked from a published plan; student results are linked from My Learning and
 module assessments. The reassessment staff queue lists up to 100 requests.
 CI tests use disposable synthetic learners and run after backup restoration.
-Apply the additive migration after database tests pass, before application merge.
-No live learner results or reassessments are created by the migration.
+Migration applied to RISA Supabase after isolated integration and recovery tests
+passed. Recorded version: `20261129143637_raams_results`. All three new tables
+have RLS, no anonymous reads and no direct authenticated writes. No new security
+advisor findings. Final application CI remains required before merge.
+No live learner results or reassessments were created by the migration.
