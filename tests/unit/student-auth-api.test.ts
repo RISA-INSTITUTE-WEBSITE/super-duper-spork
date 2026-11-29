@@ -331,3 +331,40 @@ describe("auth transport and data validation cases", () => {
     expect(await getStudentIdentity("access")).toBeNull();
   });
 });
+
+describe("hardened auth transport", () => {
+  it.each(["service_role", "authenticated", "unknown"])("rejects legacy %s API keys", (role) => {
+    const claims = Buffer.from(JSON.stringify({ role })).toString("base64url");
+    vi.stubEnv("RISA_SUPABASE_PUBLISHABLE_KEY", "header." + claims + ".signature");
+    expect(isStudentAuthConfigured()).toBe(false);
+  });
+
+  it("accepts a legacy anonymous API key", () => {
+    const claims = Buffer.from(JSON.stringify({ role: "anon" })).toString("base64url");
+    vi.stubEnv("RISA_SUPABASE_PUBLISHABLE_KEY", "header." + claims + ".signature");
+    expect(isStudentAuthConfigured()).toBe(true);
+  });
+
+  it("rejects a malformed legacy API key", () => {
+    vi.stubEnv("RISA_SUPABASE_PUBLISHABLE_KEY", "header.invalid.signature");
+    expect(isStudentAuthConfigured()).toBe(false);
+  });
+
+  it("refuses to follow redirects carrying authentication headers", async () => {
+    fetchMock.mockResolvedValueOnce(reply(session));
+    await signInStudentWithAuth("user@example.com", "Example123!");
+    expect(fetchMock.mock.calls[0][1].redirect).toBe("error");
+  });
+
+  it("rejects anonymous Auth identities even with an email-shaped profile", async () => {
+    fetchMock.mockResolvedValueOnce(
+      reply({
+        id: "student",
+        email: "user@example.com",
+        email_confirmed_at: "confirmed",
+        is_anonymous: true,
+      }),
+    );
+    expect(await getStudentIdentity("access")).toBeNull();
+  });
+});
