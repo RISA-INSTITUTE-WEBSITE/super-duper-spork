@@ -63,7 +63,10 @@ export async function startLinuxSession(profile: LinuxProfile = "ubuntu") {
   }
   const lease = randomUUID();
   if (!(await reserveLabSlot(token, lease))) {
-    return { error: "Lab capacity unavailable. End your existing session or retry after seven minutes." };
+    return {
+      error:
+        "Lab capacity unavailable. End your existing session or retry after seven minutes.",
+    };
   }
   try {
     const expires = Date.now() + sessionDuration;
@@ -74,7 +77,9 @@ export async function startLinuxSession(profile: LinuxProfile = "ubuntu") {
         ? await initializeLinuxShell(config, id, profile)
         : "Arch Linux ready. Enter a non-interactive Bash command.";
     } catch (error) {
-      await stopLinux(config, id).then(() => releaseLabSlot(token, lease)).catch(() => undefined);
+      await stopLinux(config, id)
+        .then(() => releaseLabSlot(token, lease))
+        .catch(() => undefined);
       throw error;
     }
     return {

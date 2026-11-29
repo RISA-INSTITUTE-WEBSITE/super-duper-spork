@@ -14,7 +14,9 @@ type LinuxSession = {
 };
 
 function validLease(lease: unknown): boolean {
-  return lease === undefined || (typeof lease === "string" && /^[a-f0-9-]{36}$/.test(lease));
+  return (
+    lease === undefined || (typeof lease === "string" && /^[a-f0-9-]{36}$/.test(lease))
+  );
 }
 
 export function signLinuxSession(data: LinuxSession, secret: string): string {

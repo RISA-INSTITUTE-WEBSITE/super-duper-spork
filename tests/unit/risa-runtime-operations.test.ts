@@ -9,16 +9,21 @@ import { requestStudentBackend } from "@/lib/student-auth-api";
 afterEach(() => vi.restoreAllMocks());
 
 describe("Lab capacity gateway", () => {
-  it.each([true, false])("sends a bounded slot operation: release=%s", async (release) => {
-    vi.mocked(requestStudentBackend).mockResolvedValueOnce(Response.json(true));
-    const operation = release ? releaseLabSlot : reserveLabSlot;
-    expect(await operation("jwt", "lease")).toBe(true);
-    expect(requestStudentBackend).toHaveBeenLastCalledWith(
-      "jwt",
-      "/rest/v1/rpc/risa_change_lab_slot",
-      expect.objectContaining({ body: JSON.stringify({ p_lease: "lease", p_release: release }) }),
-    );
-  });
+  it.each([true, false])(
+    "sends a bounded slot operation: release=%s",
+    async (release) => {
+      vi.mocked(requestStudentBackend).mockResolvedValueOnce(Response.json(true));
+      const operation = release ? releaseLabSlot : reserveLabSlot;
+      expect(await operation("jwt", "lease")).toBe(true);
+      expect(requestStudentBackend).toHaveBeenLastCalledWith(
+        "jwt",
+        "/rest/v1/rpc/risa_change_lab_slot",
+        expect.objectContaining({
+          body: JSON.stringify({ p_lease: "lease", p_release: release }),
+        }),
+      );
+    },
+  );
 
   it("fails closed on denial or malformed responses", async () => {
     vi.mocked(requestStudentBackend)
@@ -36,11 +41,16 @@ describe("Redacted runtime diagnostics", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     reportRuntimeFailure("provider", 12.4, 429);
     expect(JSON.parse(warn.mock.calls[0][0])).toEqual({
-      event: "risa.runtime.failure", kind: "provider", duration_ms: 12, status: 429,
+      event: "risa.runtime.failure",
+      kind: "provider",
+      duration_ms: 12,
+      status: 429,
     });
     reportRuntimeFailure("transport", -1);
     expect(JSON.parse(warn.mock.calls[1][0])).toEqual({
-      event: "risa.runtime.failure", kind: "transport", duration_ms: 0,
+      event: "risa.runtime.failure",
+      kind: "transport",
+      duration_ms: 0,
     });
   });
 });

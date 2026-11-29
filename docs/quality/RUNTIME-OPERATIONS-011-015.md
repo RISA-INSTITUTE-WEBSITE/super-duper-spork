@@ -42,6 +42,7 @@ Auth configuration, bucket policies, and the Vercel environment configuration
 in approved secret storage (never Git or CI artifacts).
 
 Recovery procedure:
+
 1. Declare incident; freeze writes and record last known good release.
 2. Identify the backup and restore point; obtain authorized operator approval.
 3. Restore to an isolated project first, never overwrite production for practice.

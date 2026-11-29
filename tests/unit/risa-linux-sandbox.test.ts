@@ -400,13 +400,16 @@ describe("Runtime transport resilience", () => {
   });
 
   it("treats an expired sandbox shutdown as already stopped", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 410 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(null, { status: 410 })),
+    );
     await expect(stopLinux(config, "sbx_fixture")).resolves.toBeUndefined();
   });
 
   it("cleans up temporary PowerShell test projects", () => {
-    expect(testRunArguments([{ name: "main.Tests.ps1", source: "" }], "main.Tests.ps1")[0]).toContain(
-      "trap 'rm -rf",
-    );
+    expect(
+      testRunArguments([{ name: "main.Tests.ps1", source: "" }], "main.Tests.ps1")[0],
+    ).toContain("trap 'rm -rf");
   });
 });
