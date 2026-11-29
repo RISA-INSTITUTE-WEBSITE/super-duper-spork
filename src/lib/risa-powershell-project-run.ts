@@ -25,9 +25,7 @@ export function projectRunArguments(scripts: ProjectScript[], entry: string, run
 export async function runPowerShellProject(
   config: Config,
   id: string,
-  scripts: ProjectScript[],
-  entry: string,
-  run: boolean,
+  { scripts, entry, run }: { scripts: ProjectScript[]; entry: string; run: boolean },
 ) {
   const result = await runSandboxBash(config, id, projectRunArguments(scripts, entry, run));
   if (result.exitCode !== 0) {

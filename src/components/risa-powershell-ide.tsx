@@ -41,6 +41,41 @@ const debugKeys = [
   ["Stop debug", "q"],
 ] as const;
 
+function editorControlState(props: Props, checking: boolean, source: string) {
+  const projectDisabled = checking || props.busy || props.debugging;
+  const disabled = !props.ready || projectDisabled;
+  return {
+    projectDisabled,
+    disabled,
+    scriptDisabled: disabled || !source.trim(),
+  };
+}
+
+function isValidBreakpoint(line: string, source: string) {
+  const number = Number(line);
+  return Number.isInteger(number) && number >= 1 && number <= source.split("\n").length;
+}
+
+function DiagnosticsStatus({ checking, notice, diagnostics, onSelect }: {
+  checking: boolean;
+  notice: string;
+  diagnostics: ScriptDiagnostic[] | null;
+  onSelect: (line: number) => void;
+}) {
+  return (
+    <div role="status" aria-label="PowerShell diagnostics" className="text-xs">
+      {checking && "Checking native PowerShell syntax…"}
+      {notice}
+      {diagnostics?.length === 0 && "No syntax errors."}
+      {diagnostics?.map((item, index) => (
+        <button key={index} type="button" onClick={() => onSelect(item.line)} className="block text-left text-red-300">
+          Line {item.line}, column {item.column}: {item.message}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function PowerShellIde(props: Props) {
   const [source, setSource] = useState("");
   const [line, setLine] = useState("1");
@@ -55,11 +90,9 @@ export function PowerShellIde(props: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   const editor = useRef<HTMLTextAreaElement>(null);
   const highlight = useRef<HTMLPreElement>(null);
-  const disabled = !props.ready || props.busy || checking || props.debugging;
-  const validBreakpoint =
-    Number.isInteger(Number(line)) &&
-    Number(line) >= 1 &&
-    Number(line) <= source.split("\n").length;
+  const controls = editorControlState(props, checking, source);
+  const disabled = controls.disabled;
+  const validBreakpoint = isValidBreakpoint(line, source);
   const breakpoint = Number(line);
 
   function change(value: string) {
@@ -167,7 +200,7 @@ export function PowerShellIde(props: Props) {
       <PowerShellProject
         source={source}
         onOpen={change}
-        disabled={checking || props.busy || props.debugging}
+        disabled={controls.projectDisabled}
         ready={props.ready}
         onExecute={props.onProject}
       />
@@ -229,15 +262,15 @@ export function PowerShellIde(props: Props) {
         />
       </div>
       <div className="flex flex-wrap items-center gap-3 text-sm [&_button]:rounded [&_button]:bg-blue-800 [&_button]:px-3 [&_button]:py-1 [&_button:disabled]:opacity-50">
-        <button type="button" disabled={disabled || !source.trim()} onClick={() => props.onRun(source)}>Run script</button>
-        <button type="button" disabled={disabled || !source.trim()} onClick={() => void check()}>Check syntax</button>
+        <button type="button" disabled={controls.scriptDisabled} onClick={() => props.onRun(source)}>Run script</button>
+        <button type="button" disabled={controls.scriptDisabled} onClick={() => void check()}>Check syntax</button>
         <label className="flex items-center gap-2">
           Breakpoint line
           <input type="number" min={1} max={source.split("\n").length} value={line} onChange={(event) => setLine(event.target.value)} className="w-20 rounded border border-slate-600 bg-slate-900 p-1"/>
         </label>
         <button
           type="button"
-          disabled={disabled || !source.trim() || !validBreakpoint}
+          disabled={controls.scriptDisabled || !validBreakpoint}
           onClick={() => props.onDebug(source, breakpoint)}
         >Debug script</button>
       </div>
@@ -263,16 +296,7 @@ export function PowerShellIde(props: Props) {
           <p className="w-full text-xs text-slate-400">Inspect variables in the terminal at the debug prompt.</p>
         </div>
       )}
-      <div role="status" aria-label="PowerShell diagnostics" className="text-xs">
-        {checking && "Checking native PowerShell syntax…"}
-        {notice}
-        {diagnostics?.length === 0 && "No syntax errors."}
-        {diagnostics?.map((item, index) => (
-          <button key={index} type="button" onClick={() => goToLine(item.line)} className="block text-left text-red-300">
-            Line {item.line}, column {item.column}: {item.message}
-          </button>
-        ))}
-      </div>
+      <DiagnosticsStatus checking={checking} notice={notice} diagnostics={diagnostics} onSelect={goToLine} />
       <p className="text-xs text-slate-400">Ctrl+Enter runs the script. Open and Save use local files. Debug at a PowerShell prompt.</p>
     </section>
   );

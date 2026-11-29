@@ -61,8 +61,7 @@ function validResult(value: unknown, size: number): value is CompletionResult {
 export async function completePowerShellSource(
   config: Config,
   id: string,
-  source: string,
-  cursor: number,
+  { source, cursor }: { source: string; cursor: number },
 ) {
   const result = await runSandboxBash(config, id, completionArguments(source, cursor));
   if (result.exitCode !== 0) {

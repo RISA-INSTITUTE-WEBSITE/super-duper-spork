@@ -172,7 +172,7 @@ export async function suggestPowerShell(session: string, source: string, cursor:
     return { error: "Start a PowerShell session for IntelliSense." };
   }
   try {
-    return { completion: await completePowerShellSource(config, details.id, source, cursor) };
+    return { completion: await completePowerShellSource(config, details.id, { source, cursor }) };
   } catch (error) {
     return commandFailure(error);
   }
@@ -181,9 +181,10 @@ export async function suggestPowerShell(session: string, source: string, cursor:
 export async function executePowerShellProject(
   session: string,
   scripts: ProjectScript[],
-  entry: string,
-  run: boolean,
+  selection: { entry: string; run: boolean },
 ) {
+  const entry = selection?.entry;
+  const run = selection?.run;
   const { identity } = await requireAdminSession();
   const config = await runtimeSandboxConfig();
   if (
@@ -199,7 +200,7 @@ export async function executePowerShellProject(
     return { error: "Start a PowerShell session first." };
   }
   try {
-    return await runPowerShellProject(config, details.id, scripts, entry, run);
+    return await runPowerShellProject(config, details.id, { scripts, entry, run });
   } catch (error) {
     return commandFailure(error);
   }
