@@ -48,14 +48,14 @@ describe("RAAMS gateway", () => {
   });
   it("sends authorized operations only through the RPC and validates responses", async () => {
     backend.mockResolvedValueOnce(Response.json(id));
-    expect(await authorAssessment("jwt",id,"create_plan",{title:"Test"})).toBe(true);
+    expect(await authorAssessment("jwt",id,{ action: "create_plan", payload: {title:"Test"} })).toBe(true);
     expect(backend).toHaveBeenCalledWith("jwt","/rest/v1/rpc/risa_raams_author",expect.objectContaining({method:"POST"}));
-    expect(await authorAssessment("jwt","bad","create_plan",{})).toBe(false);
-    expect(await authorAssessment("jwt",id,"unknown",{})).toBe(false);
+    expect(await authorAssessment("jwt","bad",{ action: "create_plan", payload: {} })).toBe(false);
+    expect(await authorAssessment("jwt",id,{ action: "unknown", payload: {} })).toBe(false);
     backend.mockResolvedValueOnce(new Response(null,{status:403})).mockResolvedValueOnce(Response.json(false)).mockResolvedValueOnce(new Response("bad"));
-    expect(await authorAssessment("jwt",id,"publish_plan",{})).toBe(false);
-    expect(await authorAssessment("jwt",id,"publish_plan",{})).toBe(false);
-    expect(await authorAssessment("jwt",id,"publish_plan",{})).toBe(false);
+    expect(await authorAssessment("jwt",id,{ action: "publish_plan", payload: {} })).toBe(false);
+    expect(await authorAssessment("jwt",id,{ action: "publish_plan", payload: {} })).toBe(false);
+    expect(await authorAssessment("jwt",id,{ action: "publish_plan", payload: {} })).toBe(false);
   });
   it("rejects empty, invalid, oversized and forged answers before submission", async () => {
     expect(await submitAssessment("jwt",id,{})).toBe(false);

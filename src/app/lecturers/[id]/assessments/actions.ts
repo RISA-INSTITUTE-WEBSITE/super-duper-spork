@@ -15,7 +15,7 @@ export async function authorAssessmentAction(form: FormData) {
     const value = form.get(key);
     return typeof value === "string" ? [[key,value]] : [];
   }));
-  const saved = await authorAssessment(token,courseId,action,payload);
+  const saved = await authorAssessment(token,courseId,{ action, payload });
   const path = "/lecturers/" + courseId + "/assessments";
   revalidatePath(path);
   redirect(path + "?result=" + (saved ? "saved" : "failed"));

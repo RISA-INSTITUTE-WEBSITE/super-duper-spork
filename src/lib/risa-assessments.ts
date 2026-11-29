@@ -82,7 +82,7 @@ export function isAuthorAction(value: string): value is AuthorAction {
   return authorActions.some((action) => action === value);
 }
 
-export async function authorAssessment(token: string, courseId: string, action: string, payload: Record<string,string>) {
+export async function authorAssessment(token: string, courseId: string, { action, payload }: { action: string; payload: Record<string,string> }) {
   if (!uuidPattern.test(courseId) || !isAuthorAction(action)) return false;
   return writeRpc(token, "risa_raams_author", { p_course: courseId, p_action: action, p_payload: payload });
 }
