@@ -335,7 +335,7 @@ jobs:
       - name: Apply test baseline and actual migration
         run: |
           psql -v ON_ERROR_STOP=1 -f tests/database/enrolment-baseline.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261129032000_risa_atomic_enrolment_and_admin_audit.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261129031901_risa_atomic_enrolment_and_admin_audit.sql
       - name: Verify atomic transactions and permissions
         run: psql -v ON_ERROR_STOP=1 -f tests/database/enrolment-and-audit.sql
 

@@ -333,11 +333,14 @@ describe("auth transport and data validation cases", () => {
 });
 
 describe("hardened auth transport", () => {
-  it.each(["service_role", "authenticated", "unknown"])("rejects legacy %s API keys", (role) => {
-    const claims = Buffer.from(JSON.stringify({ role })).toString("base64url");
-    vi.stubEnv("RISA_SUPABASE_PUBLISHABLE_KEY", "header." + claims + ".signature");
-    expect(isStudentAuthConfigured()).toBe(false);
-  });
+  it.each(["service_role", "authenticated", "unknown"])(
+    "rejects legacy %s API keys",
+    (role) => {
+      const claims = Buffer.from(JSON.stringify({ role })).toString("base64url");
+      vi.stubEnv("RISA_SUPABASE_PUBLISHABLE_KEY", "header." + claims + ".signature");
+      expect(isStudentAuthConfigured()).toBe(false);
+    },
+  );
 
   it("accepts a legacy anonymous API key", () => {
     const claims = Buffer.from(JSON.stringify({ role: "anon" })).toString("base64url");

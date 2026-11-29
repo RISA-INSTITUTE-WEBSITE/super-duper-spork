@@ -110,7 +110,11 @@ describe("administrator enrolment approval", () => {
     async (decision) => {
       fetchMock.mockResolvedValueOnce(Response.json(true));
       expect(
-        await reviewCourseEnrolmentRequest("admin-jwt", { courseId, studentId, decision }),
+        await reviewCourseEnrolmentRequest("admin-jwt", {
+          courseId,
+          studentId,
+          decision,
+        }),
       ).toBe(true);
       expect(fetchMock).toHaveBeenCalledTimes(1);
       const [url, options] = fetchMock.mock.calls[0];
@@ -128,22 +132,37 @@ describe("administrator enrolment approval", () => {
   it.each([403, 404, 409, 500])("fails closed on HTTP %s", async (status) => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status }));
     expect(
-      await reviewCourseEnrolmentRequest("jwt", { courseId, studentId, decision: "approved" }),
+      await reviewCourseEnrolmentRequest("jwt", {
+        courseId,
+        studentId,
+        decision: "approved",
+      }),
     ).toBe(false);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it.each([false, null, "true", {}])("rejects a non-success RPC response %#", async (value) => {
-    fetchMock.mockResolvedValueOnce(Response.json(value));
-    expect(
-      await reviewCourseEnrolmentRequest("jwt", { courseId, studentId, decision: "approved" }),
-    ).toBe(false);
-  });
+  it.each([false, null, "true", {}])(
+    "rejects a non-success RPC response %#",
+    async (value) => {
+      fetchMock.mockResolvedValueOnce(Response.json(value));
+      expect(
+        await reviewCourseEnrolmentRequest("jwt", {
+          courseId,
+          studentId,
+          decision: "approved",
+        }),
+      ).toBe(false);
+    },
+  );
 
   it("rejects invalid IDs and decisions before contacting the backend", async () => {
     const valid = { courseId, studentId, decision: "approved" } as const;
-    expect(await reviewCourseEnrolmentRequest("jwt", { ...valid, courseId: "bad" })).toBe(false);
-    expect(await reviewCourseEnrolmentRequest("jwt", { ...valid, studentId: "bad" })).toBe(false);
+    expect(await reviewCourseEnrolmentRequest("jwt", { ...valid, courseId: "bad" })).toBe(
+      false,
+    );
+    expect(
+      await reviewCourseEnrolmentRequest("jwt", { ...valid, studentId: "bad" }),
+    ).toBe(false);
     expect(
       await reviewCourseEnrolmentRequest("jwt", {
         ...valid,

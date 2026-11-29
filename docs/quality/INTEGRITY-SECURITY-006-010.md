@@ -29,4 +29,16 @@
 4. Merge and deploy only after confirming the RPC is available. If rollout is interrupted,
    keep the additive database changes and revert the app rather than deleting audit data.
 
-No production schema or Auth provider setting is changed by this pull request itself.
+## Applied migration evidence
+
+The additive migration was applied to the dedicated RISA Supabase project on
+29 November 2026 after the isolated PostgreSQL migration and transaction tests passed.
+Migration history: `20261129031901_risa_atomic_enrolment_and_admin_audit`.
+
+Read-only catalog checks confirmed all 15 audit triggers, enabled audit RLS, no
+anonymous RPC access, and no authenticated insert/update/delete privileges on the
+audit table. The review function uses invoker permissions; the private audit
+trigger is not directly executable by application roles. The security advisor
+reported one outstanding provider warning: leaked password protection is disabled.
+No live enrolment decisions, student records or Auth provider settings were changed.
+The deployed app still needs the reviewed GitHub PR to use the atomic RPC.

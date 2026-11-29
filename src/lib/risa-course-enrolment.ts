@@ -146,15 +146,19 @@ export async function reviewCourseEnrolmentRequest(
   ) {
     return false;
   }
-  const response = await requestStudentBackend(token, "/rest/v1/rpc/risa_review_enrolment", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      p_course_id: courseId,
-      p_student_id: studentId,
-      p_decision: decision,
-    }),
-  });
+  const response = await requestStudentBackend(
+    token,
+    "/rest/v1/rpc/risa_review_enrolment",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        p_course_id: courseId,
+        p_student_id: studentId,
+        p_decision: decision,
+      }),
+    },
+  );
   if (!response?.ok) {
     return false;
   }

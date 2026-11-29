@@ -10,7 +10,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/risa-staff-session", () => ({ requireAdminSession: mocks.admin }));
-vi.mock("@/lib/risa-course-enrolment", () => ({ reviewCourseEnrolmentRequest: mocks.review }));
+vi.mock("@/lib/risa-course-enrolment", () => ({
+  reviewCourseEnrolmentRequest: mocks.review,
+}));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
@@ -40,13 +42,15 @@ describe("enrolment review server action", () => {
     expect(mocks.review).not.toHaveBeenCalled();
   });
 
-  it.each([form("bad"), form("approved", "bad"), form("approved", courseId, "bad"), new FormData()])(
-    "rejects malformed requests",
-    async (data) => {
-      await expect(reviewEnrolmentAction(data)).rejects.toThrow("result=invalid");
-      expect(mocks.review).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    form("bad"),
+    form("approved", "bad"),
+    form("approved", courseId, "bad"),
+    new FormData(),
+  ])("rejects malformed requests", async (data) => {
+    await expect(reviewEnrolmentAction(data)).rejects.toThrow("result=invalid");
+    expect(mocks.review).not.toHaveBeenCalled();
+  });
 
   it("does not revalidate when the transaction fails", async () => {
     mocks.review.mockResolvedValueOnce(false);
@@ -54,10 +58,19 @@ describe("enrolment review server action", () => {
     expect(mocks.revalidate).not.toHaveBeenCalled();
   });
 
-  it.each(["approved", "declined"])("revalidates after a successful %s", async (decision) => {
-    await expect(reviewEnrolmentAction(form(decision))).rejects.toThrow("result=" + decision);
-    expect(mocks.review).toHaveBeenCalledWith("admin-jwt", { courseId, studentId, decision });
-    expect(mocks.revalidate).toHaveBeenCalledTimes(3);
-    expect(mocks.revalidate).toHaveBeenCalledWith("/students/courses/" + courseId);
-  });
+  it.each(["approved", "declined"])(
+    "revalidates after a successful %s",
+    async (decision) => {
+      await expect(reviewEnrolmentAction(form(decision))).rejects.toThrow(
+        "result=" + decision,
+      );
+      expect(mocks.review).toHaveBeenCalledWith("admin-jwt", {
+        courseId,
+        studentId,
+        decision,
+      });
+      expect(mocks.revalidate).toHaveBeenCalledTimes(3);
+      expect(mocks.revalidate).toHaveBeenCalledWith("/students/courses/" + courseId);
+    },
+  );
 });

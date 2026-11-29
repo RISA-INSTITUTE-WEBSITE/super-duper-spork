@@ -50,7 +50,9 @@ function isSafePublishableKey(key: string): boolean {
   }
   try {
     const claims: unknown = JSON.parse(Buffer.from(parts[1], "base64url").toString());
-    return !!claims && typeof claims === "object" && "role" in claims && claims.role === "anon";
+    return (
+      !!claims && typeof claims === "object" && "role" in claims && claims.role === "anon"
+    );
   } catch {
     return false;
   }
