@@ -127,70 +127,35 @@ export async function getPendingCourseEnrolmentRequests(
   );
 }
 
-async function grantCourseEnrolment(
-  token: string,
-  courseId: string,
-  studentId: string,
-): Promise<boolean> {
-  const response = await requestStudentBackend(token, "/rest/v1/risa_enrollments", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({
-      course_id: courseId,
-      student_id: studentId,
-      status: "active",
-    }),
-  });
-  // A duplicate could mean the learner already has a completed enrolment.
-  if (response?.status === 409) {
-    const check = await requestStudentBackend(
-      token,
-      "/rest/v1/risa_enrollments?select=status&course_id=eq." +
-        courseId +
-        "&student_id=eq." +
-        studentId +
-        "&status=in.(active,completed)&limit=1",
-    );
-    if (!check?.ok) {
-      return false;
-    }
-    try {
-      const items: unknown = await check.json();
-      return Array.isArray(items) && items.length === 1;
-    } catch {
-      return false;
-    }
-  }
-  return response?.ok === true;
-}
-
 type ReviewSelection = {
   courseId: string;
   studentId: string;
   decision: "approved" | "declined";
 };
 
-async function markRequestReviewed(
+/** The database locks the request and commits the entire decision atomically. */
+export async function reviewCourseEnrolmentRequest(
   token: string,
   selection: ReviewSelection,
 ): Promise<boolean> {
   const { courseId, studentId, decision } = selection;
+  if (
+    !uuidPattern.test(courseId) ||
+    !uuidPattern.test(studentId) ||
+    (decision !== "approved" && decision !== "declined")
+  ) {
+    return false;
+  }
   const response = await requestStudentBackend(
     token,
-    "/rest/v1/risa_enrolment_requests?course_id=eq." +
-      courseId +
-      "&student_id=eq." +
-      studentId +
-      "&status=eq.pending",
+    "/rest/v1/rpc/risa_review_enrolment",
     {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Prefer: "return=representation",
-      },
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        status: decision,
-        reviewed_at: new Date().toISOString(),
+        p_course_id: courseId,
+        p_student_id: studentId,
+        p_decision: decision,
       }),
     },
   );
@@ -198,40 +163,8 @@ async function markRequestReviewed(
     return false;
   }
   try {
-    const updated: unknown = await response.json();
-    return Array.isArray(updated) && updated.length === 1;
+    return (await response.json()) === true;
   } catch {
     return false;
   }
-}
-
-/** Only a verified administrator can invoke this from server actions. */
-export async function reviewCourseEnrolmentRequest(
-  token: string,
-  selection: ReviewSelection,
-): Promise<boolean> {
-  const { courseId, studentId, decision } = selection;
-  if (!uuidPattern.test(courseId) || !uuidPattern.test(studentId)) {
-    return false;
-  }
-  const request = await readRequests(
-    token,
-    "/rest/v1/risa_enrolment_requests?select=" +
-      requestFields +
-      "&course_id=eq." +
-      courseId +
-      "&student_id=eq." +
-      studentId +
-      "&status=eq.pending&limit=1",
-  );
-  if (!request?.length) {
-    return false;
-  }
-  if (decision === "approved") {
-    const enrolled = await grantCourseEnrolment(token, courseId, studentId);
-    if (!enrolled) {
-      return false;
-    }
-  }
-  return markRequestReviewed(token, selection);
 }

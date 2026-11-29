@@ -11,8 +11,8 @@ export default defineConfig({
     include: ["tests/unit/**/*.test.ts"],
     coverage: {
       provider: "v8",
-      // The current 80% floor applies ONLY to covered library modules.
-      include: ["src/lib/**/*.ts"],
+      // Include critical server actions as their regression suites are introduced.
+      include: ["src/lib/**/*.ts", "src/app/admin/enrolment-requests/actions.ts"],
       exclude: ["**/*.test.ts", "tests/**"],
       reporter: ["text", "json-summary"],
       thresholds: {

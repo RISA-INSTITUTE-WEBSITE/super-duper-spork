@@ -105,51 +105,32 @@ describe("administrator enrolment approval", () => {
     expect(fetchMock.mock.calls[0][0]).toContain("status=eq.pending");
   });
 
-  it("approves a request and creates an active course enrolment", async () => {
-    fetchMock.mockResolvedValueOnce(Response.json([courseRequest]));
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 201 }));
-    fetchMock.mockResolvedValueOnce(Response.json([{ status: "approved" }]));
-    expect(
-      await reviewCourseEnrolmentRequest("admin-jwt", {
-        courseId,
-        studentId,
-        decision: "approved",
-      }),
-    ).toBe(true);
-    expect(fetchMock.mock.calls).toHaveLength(3);
-    expect(fetchMock.mock.calls[1][0]).toContain("/rest/v1/risa_enrollments");
-    const insert = JSON.parse(String(fetchMock.mock.calls[1][1].body));
-    expect(insert).toEqual({
-      course_id: courseId,
-      student_id: studentId,
-      status: "active",
-    });
-    expect(fetchMock.mock.calls[2][1].method).toBe("PATCH");
-  });
+  it.each(["approved", "declined"] as const)(
+    "submits one atomic %s decision with the administrator JWT",
+    async (decision) => {
+      fetchMock.mockResolvedValueOnce(Response.json(true));
+      expect(
+        await reviewCourseEnrolmentRequest("admin-jwt", {
+          courseId,
+          studentId,
+          decision,
+        }),
+      ).toBe(true);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [url, options] = fetchMock.mock.calls[0];
+      expect(url).toContain("/rest/v1/rpc/risa_review_enrolment");
+      expect(options.method).toBe("POST");
+      expect(options.headers.Authorization).toBe("Bearer admin-jwt");
+      expect(JSON.parse(options.body)).toEqual({
+        p_course_id: courseId,
+        p_student_id: studentId,
+        p_decision: decision,
+      });
+    },
+  );
 
-  it("declines without creating an enrolment", async () => {
-    fetchMock.mockResolvedValueOnce(Response.json([courseRequest]));
-    fetchMock.mockResolvedValueOnce(Response.json([{ status: "declined" }]));
-    expect(
-      await reviewCourseEnrolmentRequest("admin-jwt", {
-        courseId,
-        studentId,
-        decision: "declined",
-      }),
-    ).toBe(true);
-    expect(fetchMock.mock.calls).toHaveLength(2);
-    expect(fetchMock.mock.calls[1][0]).toContain("risa_enrolment_requests?");
-  });
-
-  it("fails closed on request lookup errors and invalid IDs", async () => {
-    expect(
-      await reviewCourseEnrolmentRequest("jwt", {
-        courseId: "bad",
-        studentId,
-        decision: "approved",
-      }),
-    ).toBe(false);
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 403 }));
+  it.each([403, 404, 409, 500])("fails closed on HTTP %s", async (status) => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status }));
     expect(
       await reviewCourseEnrolmentRequest("jwt", {
         courseId,
@@ -157,45 +138,45 @@ describe("administrator enrolment approval", () => {
         decision: "approved",
       }),
     ).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("does not approve when enrollment creation is denied", async () => {
-    fetchMock.mockResolvedValueOnce(Response.json([courseRequest]));
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 403 }));
+  it.each([false, null, "true", {}])(
+    "rejects a non-success RPC response %#",
+    async (value) => {
+      fetchMock.mockResolvedValueOnce(Response.json(value));
+      expect(
+        await reviewCourseEnrolmentRequest("jwt", {
+          courseId,
+          studentId,
+          decision: "approved",
+        }),
+      ).toBe(false);
+    },
+  );
+
+  it("rejects invalid IDs and decisions before contacting the backend", async () => {
+    const valid = { courseId, studentId, decision: "approved" } as const;
+    expect(await reviewCourseEnrolmentRequest("jwt", { ...valid, courseId: "bad" })).toBe(
+      false,
+    );
+    expect(
+      await reviewCourseEnrolmentRequest("jwt", { ...valid, studentId: "bad" }),
+    ).toBe(false);
     expect(
       await reviewCourseEnrolmentRequest("jwt", {
-        courseId,
-        studentId,
-        decision: "approved",
+        ...valid,
+        decision: "pending" as "approved",
       }),
     ).toBe(false);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("allows approving a request whose active enrollment already exists", async () => {
-    fetchMock.mockResolvedValueOnce(Response.json([courseRequest]));
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 409 }));
-    fetchMock.mockResolvedValueOnce(Response.json([{ status: "active" }]));
-    fetchMock.mockResolvedValueOnce(Response.json([{ status: "approved" }]));
-    expect(
-      await reviewCourseEnrolmentRequest("jwt", {
-        courseId,
-        studentId,
-        decision: "approved",
-      }),
-    ).toBe(true);
-  });
-
-  it("does not approve a duplicate enrollment without an active row", async () => {
-    fetchMock.mockResolvedValueOnce(Response.json([courseRequest]));
-    fetchMock.mockResolvedValueOnce(new Response(null, { status: 409 }));
-    fetchMock.mockResolvedValueOnce(Response.json([]));
-    expect(
-      await reviewCourseEnrolmentRequest("jwt", {
-        courseId,
-        studentId,
-        decision: "approved",
-      }),
-    ).toBe(false);
+  it("rejects malformed responses and network failures", async () => {
+    fetchMock.mockResolvedValueOnce(new Response("invalid-json"));
+    fetchMock.mockRejectedValueOnce(new Error("offline"));
+    const selection = { courseId, studentId, decision: "approved" } as const;
+    expect(await reviewCourseEnrolmentRequest("jwt", selection)).toBe(false);
+    expect(await reviewCourseEnrolmentRequest("jwt", selection)).toBe(false);
   });
 });

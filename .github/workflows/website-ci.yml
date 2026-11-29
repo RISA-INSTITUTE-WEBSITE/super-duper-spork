@@ -306,6 +306,39 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
 
+  database-integration:
+    name: PostgreSQL enrolment and audit integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: risa-ci-only
+          POSTGRES_DB: risa_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d risa_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGPASSWORD: risa-ci-only
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+      PGDATABASE: risa_test
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Apply test baseline and actual migration
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tests/database/enrolment-baseline.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261129031901_risa_atomic_enrolment_and_admin_audit.sql
+      - name: Verify atomic transactions and permissions
+        run: psql -v ON_ERROR_STOP=1 -f tests/database/enrolment-and-audit.sql
+
   # Preserve the existing required status-check name in branch protection.
   required-quality-gate:
     name: RISA Required Quality Gate
@@ -317,6 +350,7 @@ jobs:
       - code-quality
       - security
       - unit-tests
+      - database-integration
       - build-browser
       - infrastructure
       - dynamic-security
@@ -330,6 +364,7 @@ jobs:
           CODE: ${{ needs.code-quality.result }}
           SECURITY: ${{ needs.security.result }}
           UNIT: ${{ needs.unit-tests.result }}
+          DATABASE: ${{ needs.database-integration.result }}
           BUILD: ${{ needs.build-browser.result }}
           IAC: ${{ needs.infrastructure.result }}
           DAST: ${{ needs.dynamic-security.result }}
@@ -364,6 +399,7 @@ jobs:
           required Code "$CODE"
           required Security "$SECURITY"
           required Unit "$UNIT"
+          required Database "$DATABASE"
           required Build-and-browser "$BUILD"
           conditional IaC "$WANT_IAC" "$IAC"
           conditional DAST "$WANT_DAST" "$DAST"

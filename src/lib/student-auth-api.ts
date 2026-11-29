@@ -39,6 +39,25 @@ function resolveAuthOrigin(rawUrl: string): string | null {
   }
 }
 
+/** Legacy JWT API keys must be anonymous, never service-role credentials. */
+function isSafePublishableKey(key: string): boolean {
+  if (key.startsWith("sb_secret_")) {
+    return false;
+  }
+  const parts = key.split(".");
+  if (parts.length !== 3) {
+    return true;
+  }
+  try {
+    const claims: unknown = JSON.parse(Buffer.from(parts[1], "base64url").toString());
+    return (
+      !!claims && typeof claims === "object" && "role" in claims && claims.role === "anon"
+    );
+  } catch {
+    return false;
+  }
+}
+
 function getAuthConfig(): AuthConfig | null {
   const rawUrl = process.env.RISA_SUPABASE_URL;
   const publishableKey = process.env.RISA_SUPABASE_PUBLISHABLE_KEY;
@@ -48,7 +67,7 @@ function getAuthConfig(): AuthConfig | null {
   }
 
   const origin = resolveAuthOrigin(rawUrl);
-  if (!origin || publishableKey.startsWith("sb_secret_")) {
+  if (!origin || !isSafePublishableKey(publishableKey.trim())) {
     return null;
   }
 
@@ -89,6 +108,7 @@ async function requestAuth({
         ...(bearer ? { Authorization: "Bearer " + bearer } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
+      redirect: "error",
       cache: "no-store",
       signal: AbortSignal.timeout(12000),
     });
@@ -219,6 +239,10 @@ function optionalProfileUpdateDate(value: unknown): { updatedAt?: string } {
   return typeof value === "string" ? { updatedAt: value } : {};
 }
 
+function isConfirmedIdentity(confirmedAt: unknown, anonymous: unknown): boolean {
+  return typeof confirmedAt === "string" && anonymous !== true;
+}
+
 function parseStudentIdentity(data: unknown): StudentIdentity | null {
   if (!data || typeof data !== "object") {
     return null;
@@ -228,6 +252,7 @@ function parseStudentIdentity(data: unknown): StudentIdentity | null {
     id?: unknown;
     email?: unknown;
     email_confirmed_at?: unknown;
+    is_anonymous?: unknown;
     updated_at?: unknown;
     user_metadata?: unknown;
   };
@@ -235,7 +260,7 @@ function parseStudentIdentity(data: unknown): StudentIdentity | null {
   if (
     typeof user.id !== "string" ||
     typeof user.email !== "string" ||
-    typeof user.email_confirmed_at !== "string"
+    !isConfirmedIdentity(user.email_confirmed_at, user.is_anonymous)
   ) {
     return null;
   }
@@ -302,6 +327,7 @@ export async function requestStudentBackend(
         Authorization: "Bearer " + accessToken,
         ...(options.headers ?? {}),
       },
+      redirect: "error",
       cache: "no-store",
       signal: AbortSignal.timeout(12000),
     });
@@ -345,6 +371,7 @@ export async function requestPublicCourseCatalogue(
   try {
     return await fetch(config.url + path, {
       headers: { apikey: config.publishableKey },
+      redirect: "error",
       cache: "no-store",
       signal: AbortSignal.timeout(12000),
     });

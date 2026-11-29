@@ -547,4 +547,11 @@ test("Applied Physics curriculum previews", async ({ page }) => {
   await expect(page.getByText(/Q6 — Computational Quantum Mechanics/)).toBeVisible();
   const response = await page.goto("/programmes/physics/pathways/ap99");
   expect(response?.status()).toBe(404);
+  expect(response?.headers()["cross-origin-embedder-policy"]).toBe("require-corp");
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  const head = await page.request.head("/programmes/physics/pathways/ap99");
+  expect(head.status()).toBe(404);
+  expect(head.headers()["x-robots-tag"]).toBe("noindex");
+  await page.getByRole("link", { name: "All Applied Physics pathways" }).click();
+  await expect(page.getByRole("article")).toHaveCount(12);
 });
