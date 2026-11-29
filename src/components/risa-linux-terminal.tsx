@@ -14,6 +14,9 @@ import {
   updateLinuxShell,
   validatePowerShellScript,
 } from "@/app/workspace/linux-actions";
+import { TerminalCountdown, TerminalDisplay } from "@/components/risa-terminal-display";
+import { useTerminalPoll } from "@/components/use-risa-terminal-poll";
+import { terminalSizes, type TerminalSize } from "@/lib/risa-terminal-display";
 import { PowerShellIde } from "@/components/risa-powershell-ide";
 import { PowerShellGuide } from "@/components/risa-powershell-guide";
 import { linuxProfiles, type LinuxProfile } from "@/lib/risa-linux-profiles";
@@ -79,7 +82,9 @@ export function LinuxTerminal({ active }: { active: boolean }) {
   const locked = useRef(false);
   const polling = useRef<Promise<void> | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const consoleRef = useRef<HTMLPreElement>(null);
+  const [live, setLive] = useState(true);
+  const [screenSize, setScreenSize] = useState<TerminalSize>("standard");
+  const [refreshError, setRefreshError] = useState("");
 
   useEffect(() => {
     if (!session) {
@@ -96,50 +101,27 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     return () => window.clearTimeout(timer);
   }, [session, expires]);
 
-  useEffect(() => {
-    if (!active || !session || !interactive) {
-      return;
-    }
-    let disposed = false;
-    async function refresh() {
-      try {
-        const result = await updateLinuxShell(session, { kind: "refresh", value: "" });
-        if (!disposed) {
-          if ("output" in result) {
-            setTranscript(result.output);
-            setError("");
-          } else {
-            setError(terminalError(result));
-            if ("sessionEnded" in result && result.sessionEnded) {
-              setSession("");
-            }
-          }
-        }
-      } catch {
-        if (!disposed) {
-          setError("Refresh failed. Use Refresh or retry your input.");
-        }
-      }
-    }
-    const timer = window.setInterval(() => {
-      if (locked.current || polling.current || document.hidden) {
-        return;
-      }
-      polling.current = refresh().finally(() => {
-        polling.current = null;
-      });
-    }, 2500);
-    return () => {
-      disposed = true;
-      window.clearInterval(timer);
-    };
-  }, [active, session, interactive]);
+  const onPollOutput = useCallback((output: string) => {
+    setTranscript(output);
+    setRefreshError("");
+  }, []);
 
-  useEffect(() => {
-    if (consoleRef.current) {
-      consoleRef.current.scrollTop = consoleRef.current.scrollHeight;
+  const onPollError = useCallback((message: string, ended: boolean) => {
+    setRefreshError(message);
+    if (ended) {
+      setSession("");
+      setError(message);
     }
-  }, [transcript]);
+  }, []);
+
+  useTerminalPoll({
+    enabled: active && interactive && live,
+    session,
+    locked,
+    polling,
+    onOutput: onPollOutput,
+    onError: onPollError,
+  });
 
   async function start() {
     if (locked.current) {
@@ -149,6 +131,9 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     setBusy(true);
     setError("");
     setTranscript("Starting Linux sandbox…");
+    setRefreshError("");
+    setScreenSize("standard");
+    setCommand("");
     try {
       await polling.current;
       const result = await startLinuxSession(profile);
@@ -192,6 +177,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     if ("output" in result) {
       setTranscript(result.output);
       setError("");
+      setRefreshError("");
     } else {
       setError(terminalError(result));
       if ("sessionEnded" in result && result.sessionEnded) {
@@ -231,6 +217,9 @@ export function LinuxTerminal({ active }: { active: boolean }) {
   async function sendInteractive(kind: ShellInput["kind"], value: string, line?: number) {
     const result = await updateLinuxShell(session, { kind, value, line });
     accept(result);
+    if ("output" in result && kind === "resize") {
+      setScreenSize(value as TerminalSize);
+    }
     if ("output" in result && ["line", "text", "complete"].includes(kind)) {
       setCommand("");
     }
@@ -446,15 +435,22 @@ export function LinuxTerminal({ active }: { active: boolean }) {
           Refresh
         </button>
       </div>
+      <div className="flex flex-wrap items-center gap-3 px-4 pt-3 text-xs text-slate-400">
+        <TerminalCountdown expires={expires} active={!!session} />
+        <label className="flex items-center gap-1">
+          <input type="checkbox" checked={live} disabled={!interactive} onChange={(event) => setLive(event.target.checked)} /> Live output
+        </label>
+        <label className="flex items-center gap-1">
+          Screen
+          <select aria-label="Native terminal size" value={screenSize} disabled={controls.interactiveDisabled} onChange={(event) => void send("resize", event.target.value)} className="rounded bg-slate-900 p-1">
+            {Object.entries(terminalSizes).map(([value, size]) => <option key={value} value={value}>{size.label}</option>)}
+          </select>
+        </label>
+      </div>
       <p className="px-4 pt-3 text-xs text-slate-400">
         {linuxProfiles[profile].description}
       </p>
-      <pre
-        ref={consoleRef}
-        className="h-96 overflow-auto whitespace-pre p-4 font-mono text-sm text-green-200"
-      >
-        {transcript}
-      </pre>
+      <TerminalDisplay transcript={transcript} />
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -470,6 +466,9 @@ export function LinuxTerminal({ active }: { active: boolean }) {
           maxLength={4000}
           spellCheck={false}
           autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          enterKeyHint="go"
           placeholder={
             profile === "powershell"
               ? "PowerShell cmdlet or input"
@@ -551,6 +550,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
         )}
         <PowerShellGuide onChoose={chooseCommand} />
       </div>
+      {refreshError && <p role="status" className="px-4 pb-2 text-xs text-amber-300">{refreshError}</p>}
       <p role="status" className="px-4 pb-3 text-xs text-slate-400">
         {terminalStatus(error, session)}
         {" · " +
