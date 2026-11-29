@@ -3,6 +3,8 @@
 create role anon nologin;
 create role authenticated nologin;
 create schema auth;
+create table auth.users (id uuid primary key);
+insert into auth.users values ('30000000-0000-4000-8000-000000000001'), ('30000000-0000-4000-8000-000000000002');
 create function auth.uid() returns uuid language sql stable as $$
   select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
 $$;
@@ -30,7 +32,11 @@ create table public.risa_enrolment_requests (
 );
 create table public.risa_programmes (id uuid primary key);
 create table public.risa_policies (id uuid primary key);
-create table public.risa_lecturer_assignments (id uuid primary key);
+create table public.risa_lecturer_assignments (lecturer_id uuid not null, course_id uuid not null references public.risa_courses(id), primary key (lecturer_id,course_id));
+alter table public.risa_lecturer_assignments enable row level security;
+grant select on public.risa_lecturer_assignments to authenticated;
+create policy own_assignment on public.risa_lecturer_assignments for select to authenticated using (lecturer_id=auth.uid());
+grant select on public.risa_courses to authenticated;
 create table public.risa_course_materials (id uuid primary key);
 create table public.risa_course_topics (id uuid primary key);
 create table public.risa_study_notes (id uuid primary key);
