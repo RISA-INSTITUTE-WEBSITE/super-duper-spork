@@ -63,8 +63,9 @@ to `main`. Read the [development guide](docs/DEVELOPMENT.md) for the
 folder structure, planned next steps, and guidelines.
 
 **Current release risks:** Website foundation PR #1 has already been merged into
-`main`. The dependency and licence audits run with documented **non-blocking
-exceptions**, but their findings remain unresolved. Branch protection is not
+`main`. The dependency vulnerability audit is blocking at high severity, and the
+licence audit enforces the documented exact package/version approvals.
+Review current CI evidence and unresolved advisory discrepancies before release. Branch protection is not
 enabled on `main`. Do not treat CI success or a preview URL as sign-off for
 an unrestricted production launch; see the deployment checklist.
 
