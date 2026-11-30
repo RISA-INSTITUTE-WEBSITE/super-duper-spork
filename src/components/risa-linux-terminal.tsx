@@ -14,6 +14,7 @@ import {
   updateLinuxShell,
   validatePowerShellScript,
 } from "@/app/workspace/linux-actions";
+import { NativeTerminalScreen } from "@/components/risa-native-terminal-screen";
 import { TerminalCountdown, TerminalDisplay } from "@/components/risa-terminal-display";
 import { useTerminalPoll } from "@/components/use-risa-terminal-poll";
 import { terminalSizes, type TerminalSize } from "@/lib/risa-terminal-display";
@@ -83,6 +84,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
   const polling = useRef<Promise<void> | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const [live, setLive] = useState(true);
+  const [nativeScreen, setNativeScreen] = useState(false);
   const [screenSize, setScreenSize] = useState<TerminalSize>("standard");
   const [refreshError, setRefreshError] = useState("");
 
@@ -115,7 +117,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
   }, []);
 
   useTerminalPoll({
-    enabled: active && interactive && live,
+    enabled: active && interactive && live && !nativeScreen,
     session,
     locked,
     polling,
@@ -133,6 +135,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     setTranscript("Starting Linux sandbox…");
     setRefreshError("");
     setScreenSize("standard");
+    setNativeScreen(false);
     setCommand("");
     try {
       await polling.current;
@@ -450,7 +453,29 @@ export function LinuxTerminal({ active }: { active: boolean }) {
       <p className="px-4 pt-3 text-xs text-slate-400">
         {linuxProfiles[profile].description}
       </p>
-      <TerminalDisplay transcript={transcript} />
+      <div className="px-4 py-2">
+        <button
+          type="button"
+          disabled={!session || !interactive || busy}
+          aria-pressed={nativeScreen}
+          onClick={() => setNativeScreen((old) => !old)}
+          className="rounded border border-slate-600 px-3 py-1 text-xs disabled:opacity-50"
+        >
+          {nativeScreen ? "Show transcript" : "Native terminal screen"}
+        </button>
+      </div>
+      {nativeScreen && session && interactive ? (
+        <NativeTerminalScreen
+          session={session}
+          enabled={active && live}
+          busy={busy}
+          locked={locked}
+          polling={polling}
+          onEnded={onPollError}
+        />
+      ) : (
+        <TerminalDisplay transcript={transcript} />
+      )}
       <form
         onSubmit={(event) => {
           event.preventDefault();
