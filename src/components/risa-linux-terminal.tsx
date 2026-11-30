@@ -14,6 +14,8 @@ import {
   updateLinuxShell,
   validatePowerShellScript,
 } from "@/app/workspace/linux-actions";
+import { updateNativeScreen } from "@/app/workspace/native-terminal-actions";
+import type { NativeInput } from "@/lib/risa-native-terminal";
 import { NativeTerminalScreen } from "@/components/risa-native-terminal-screen";
 import { TerminalCountdown, TerminalDisplay } from "@/components/risa-terminal-display";
 import { useTerminalPoll } from "@/components/use-risa-terminal-poll";
@@ -117,7 +119,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
   }, []);
 
   useTerminalPoll({
-    enabled: active && interactive && live && !nativeScreen,
+    enabled: [active, interactive, live, !nativeScreen].every(Boolean),
     session,
     locked,
     polling,
@@ -381,7 +383,24 @@ export function LinuxTerminal({ active }: { active: boolean }) {
     requestAnimationFrame(() => input.current?.focus());
   }
 
+  const requestNative = useCallback(
+    async (input: NativeInput) => {
+      if (locked.current) {
+        return { error: "Another terminal request is active." };
+      }
+      locked.current = true;
+      try {
+        await polling.current;
+        return await updateNativeScreen(session, input);
+      } finally {
+        locked.current = false;
+      }
+    },
+    [session],
+  );
+
   const controls = terminalControlState(busy, session, interactive);
+  const showNative = [nativeScreen, Boolean(session), interactive].every(Boolean);
   const powershell = powerShellState(profile, session, transcript);
   const editorActive = [active, scriptMode, profile === "powershell"].every(Boolean);
 
@@ -441,12 +460,28 @@ export function LinuxTerminal({ active }: { active: boolean }) {
       <div className="flex flex-wrap items-center gap-3 px-4 pt-3 text-xs text-slate-400">
         <TerminalCountdown expires={expires} active={!!session} />
         <label className="flex items-center gap-1">
-          <input type="checkbox" checked={live} disabled={!interactive} onChange={(event) => setLive(event.target.checked)} /> Live output
+          <input
+            type="checkbox"
+            checked={live}
+            disabled={!interactive}
+            onChange={(event) => setLive(event.target.checked)}
+          />{" "}
+          Live output
         </label>
         <label className="flex items-center gap-1">
           Screen
-          <select aria-label="Native terminal size" value={screenSize} disabled={controls.interactiveDisabled} onChange={(event) => void send("resize", event.target.value)} className="rounded bg-slate-900 p-1">
-            {Object.entries(terminalSizes).map(([value, size]) => <option key={value} value={value}>{size.label}</option>)}
+          <select
+            aria-label="Native terminal size"
+            value={screenSize}
+            disabled={controls.interactiveDisabled}
+            onChange={(event) => void send("resize", event.target.value)}
+            className="rounded bg-slate-900 p-1"
+          >
+            {Object.entries(terminalSizes).map(([value, size]) => (
+              <option key={value} value={value}>
+                {size.label}
+              </option>
+            ))}
           </select>
         </label>
       </div>
@@ -456,7 +491,7 @@ export function LinuxTerminal({ active }: { active: boolean }) {
       <div className="px-4 py-2">
         <button
           type="button"
-          disabled={!session || !interactive || busy}
+          disabled={controls.interactiveDisabled}
           aria-pressed={nativeScreen}
           onClick={() => setNativeScreen((old) => !old)}
           className="rounded border border-slate-600 px-3 py-1 text-xs disabled:opacity-50"
@@ -464,13 +499,11 @@ export function LinuxTerminal({ active }: { active: boolean }) {
           {nativeScreen ? "Show transcript" : "Native terminal screen"}
         </button>
       </div>
-      {nativeScreen && session && interactive ? (
+      {showNative ? (
         <NativeTerminalScreen
-          session={session}
-          enabled={active && live}
+          enabled={[active, live].every(Boolean)}
           busy={busy}
-          locked={locked}
-          polling={polling}
+          request={requestNative}
           onEnded={onPollError}
         />
       ) : (
@@ -575,7 +608,11 @@ export function LinuxTerminal({ active }: { active: boolean }) {
         )}
         <PowerShellGuide onChoose={chooseCommand} />
       </div>
-      {refreshError && <p role="status" className="px-4 pb-2 text-xs text-amber-300">{refreshError}</p>}
+      {refreshError && (
+        <p role="status" className="px-4 pb-2 text-xs text-amber-300">
+          {refreshError}
+        </p>
+      )}
       <p role="status" className="px-4 pb-3 text-xs text-slate-400">
         {terminalStatus(error, session)}
         {" · " +

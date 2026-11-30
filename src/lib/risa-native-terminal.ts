@@ -40,9 +40,22 @@ type Style = {
 export type StyledRun = { text: string; style: Style };
 
 const palette = [
-  "#1e1e1e", "#e06c75", "#98c379", "#e5c07b", "#61afef", "#c678dd",
-  "#56b6c2", "#d7dae0", "#737373", "#ff7b86", "#b5e890", "#ffe08a",
-  "#87c5ff", "#e4a7ff", "#8be5ee", "#ffffff",
+  "#1e1e1e",
+  "#e06c75",
+  "#98c379",
+  "#e5c07b",
+  "#61afef",
+  "#c678dd",
+  "#56b6c2",
+  "#d7dae0",
+  "#737373",
+  "#ff7b86",
+  "#b5e890",
+  "#ffe08a",
+  "#87c5ff",
+  "#e4a7ff",
+  "#8be5ee",
+  "#ffffff",
 ];
 
 export function ansiColor(n: number): string {
@@ -55,9 +68,15 @@ export function ansiColor(n: number): string {
   }
   const value = n - 16;
   const levels = [0, 95, 135, 175, 215, 255];
-  return "rgb(" + [
-    levels[Math.floor(value / 36)], levels[Math.floor(value / 6) % 6], levels[value % 6],
-  ].join(",") + ")";
+  return (
+    "rgb(" +
+    [
+      levels[Math.floor(value / 36)],
+      levels[Math.floor(value / 6) % 6],
+      levels[value % 6],
+    ].join(",") +
+    ")"
+  );
 }
 
 function extendedColor(codes: number[], i: number) {
@@ -121,8 +140,8 @@ export function renderStyle(style: Style): Omit<Style, "reverse"> {
   const { reverse, color, backgroundColor, ...rest } = style;
   return {
     ...rest,
-    color: reverse ? backgroundColor ?? "#111827" : color,
-    backgroundColor: reverse ? color ?? "#d1d5db" : backgroundColor,
+    color: reverse ? (backgroundColor ?? "#111827") : color,
+    backgroundColor: reverse ? (color ?? "#d1d5db") : backgroundColor,
   };
 }
 
@@ -148,8 +167,21 @@ export function styledLines(lines: string[]): StyledRun[][] {
 }
 
 const keys = [
-  "Enter", "Escape", "Tab", "BSpace", "Up", "Down", "Left", "Right",
-  "Home", "End", "PageUp", "PageDown", "DC", "IC", "BTab",
+  "Enter",
+  "Escape",
+  "Tab",
+  "BSpace",
+  "Up",
+  "Down",
+  "Left",
+  "Right",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+  "DC",
+  "IC",
+  "BTab",
   ...Array.from({ length: 12 }, (_, i) => "F" + (i + 1)),
   ...Array.from({ length: 26 }, (_, i) => "C-" + String.fromCharCode(97 + i)),
 ];
@@ -161,8 +193,14 @@ export type NativeInput =
   | { kind: "mouse"; x: number; y: number };
 
 function validMouse(v: { x: number; y: number }): boolean {
-  return Number.isInteger(v.x) && Number.isInteger(v.y) &&
-    v.x >= 1 && v.x <= 132 && v.y >= 1 && v.y <= 40;
+  return (
+    Number.isInteger(v.x) &&
+    Number.isInteger(v.y) &&
+    v.x >= 1 &&
+    v.x <= 132 &&
+    v.y >= 1 &&
+    v.y <= 40
+  );
 }
 
 export function validNativeInput(input: unknown): input is NativeInput {
@@ -171,15 +209,28 @@ export function validNativeInput(input: unknown): input is NativeInput {
   }
   const v = input as NativeInput;
   switch (v.kind) {
-    case "refresh": return true;
-    case "key": return keys.includes(v.value);
-    case "text": return typeof v.value === "string" && v.value.length <= 4000 && !v.value.includes("\0");
-    case "mouse": return validMouse(v);
-    default: return false;
+    case "refresh":
+      return true;
+    case "key":
+      return keys.includes(v.value);
+    case "text":
+      return (
+        typeof v.value === "string" && v.value.length <= 4000 && !v.value.includes("\0")
+      );
+    case "mouse":
+      return validMouse(v);
+    default:
+      return false;
   }
 }
 
-export function nativeKey(event: { key: string; ctrlKey: boolean; altKey: boolean; metaKey: boolean; shiftKey: boolean }): NativeInput | null {
+export function nativeKey(event: {
+  key: string;
+  ctrlKey: boolean;
+  altKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+}): NativeInput | null {
   if (event.metaKey || event.altKey) {
     return null;
   }
@@ -188,8 +239,14 @@ export function nativeKey(event: { key: string; ctrlKey: boolean; altKey: boolea
     return keys.includes(value) ? { kind: "key", value } : null;
   }
   const map: Record<string, string> = {
-    ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right",
-    Backspace: "BSpace", Delete: "DC", Insert: "IC", Tab: event.shiftKey ? "BTab" : "Tab",
+    ArrowUp: "Up",
+    ArrowDown: "Down",
+    ArrowLeft: "Left",
+    ArrowRight: "Right",
+    Backspace: "BSpace",
+    Delete: "DC",
+    Insert: "IC",
+    Tab: event.shiftKey ? "BTab" : "Tab",
   };
   const value = map[event.key] ?? event.key;
   if (keys.includes(value)) {

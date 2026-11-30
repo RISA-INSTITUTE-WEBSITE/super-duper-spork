@@ -5,7 +5,11 @@ import { headers } from "next/headers";
 import { validNativeInput, type NativeInput } from "@/lib/risa-native-terminal";
 import { nativeScreen } from "@/lib/risa-native-terminal-runtime";
 import { requireAdminSession } from "@/lib/risa-staff-session";
-import { LinuxRuntimeError, sandboxConfig, verifyLinuxSessionDetails } from "@/lib/risa-linux-sandbox";
+import {
+  LinuxRuntimeError,
+  sandboxConfig,
+  verifyLinuxSessionDetails,
+} from "@/lib/risa-linux-sandbox";
 
 export async function updateNativeScreen(session: string, input: NativeInput) {
   const { identity } = await requireAdminSession();
@@ -21,7 +25,10 @@ export async function updateNativeScreen(session: string, input: NativeInput) {
     return { frame: await nativeScreen(config, details.id, input) };
   } catch (error) {
     return {
-      error: error instanceof LinuxRuntimeError ? error.message : "Native screen request failed.",
+      error:
+        error instanceof LinuxRuntimeError
+          ? error.message
+          : "Native screen request failed.",
       ended: error instanceof LinuxRuntimeError && error.sessionEnded,
     };
   }
