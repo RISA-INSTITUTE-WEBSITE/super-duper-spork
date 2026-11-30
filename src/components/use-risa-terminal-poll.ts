@@ -14,14 +14,7 @@ type PollOptions = {
   onError: (message: string, ended: boolean) => void;
 };
 
-export function useTerminalPoll({
-  enabled,
-  session,
-  locked,
-  polling,
-  onOutput,
-  onError,
-}: PollOptions) {
+export function useTerminalPoll({ enabled, session, locked, polling, onOutput, onError }: PollOptions) {
   const last = useRef("");
   useEffect(() => {
     if (!enabled || !session) {
@@ -46,10 +39,7 @@ export function useTerminalPoll({
           onOutput(result.output);
           return nextPollDelay(changed, false);
         }
-        onError(
-          result.error ?? "Refresh failed.",
-          "sessionEnded" in result && !!result.sessionEnded,
-        );
+        onError(result.error ?? "Refresh failed.", "sessionEnded" in result && !!result.sessionEnded);
       } catch {
         if (!disposed) {
           onError("Refresh failed. Use Refresh to retry.", false);
@@ -62,15 +52,14 @@ export function useTerminalPoll({
         schedule(1200);
         return;
       }
-      polling.current = refresh()
-        .then(schedule)
-        .finally(() => {
-          polling.current = null;
-        });
+      polling.current = refresh().then(schedule).finally(() => {
+        polling.current = null;
+      });
     }
     schedule(1200);
     return () => {
       disposed = true;
       window.clearTimeout(timer);
     };
-  }, [enabled, session, locked, polling, onOutput, onError])...[truncated]
+  }, [enabled, session, locked, polling, onOutput, onError]);
+}
