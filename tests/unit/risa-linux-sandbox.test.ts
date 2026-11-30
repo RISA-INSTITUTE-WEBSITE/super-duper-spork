@@ -19,7 +19,12 @@ import {
   saveProjectScript,
   validProjectRun,
 } from "@/lib/risa-powershell-project";
-import { atOutputEnd, nextPollDelay, searchOutput, sessionTime } from "@/lib/risa-terminal-display";
+import {
+  atOutputEnd,
+  nextPollDelay,
+  searchOutput,
+  sessionTime,
+} from "@/lib/risa-terminal-display";
 import { terminalShortcut } from "@/lib/risa-terminal-shortcuts";
 
 import { isShellInput, shellArguments, shellStartup } from "@/lib/risa-linux-interactive";
@@ -427,7 +432,10 @@ describe("terminal display and native screen sizing", () => {
     const output = "a.b A.B axb";
     const pieces = searchOutput(output, "a.b");
     expect(pieces.map((piece) => piece.text).join("")).toBe(output);
-    expect(pieces.filter((piece) => piece.match).map((piece) => piece.text)).toEqual(["a.b", "A.B"]);
+    expect(pieces.filter((piece) => piece.match).map((piece) => piece.text)).toEqual([
+      "a.b",
+      "A.B",
+    ]);
   });
 
   it("uses adaptive polling and never shows a negative countdown", () => {
@@ -436,7 +444,11 @@ describe("terminal display and native screen sizing", () => {
     expect(nextPollDelay(false, true)).toBe(8000);
     expect(sessionTime(62000, 1000)).toBe("1:01");
     expect(sessionTime(1000, 62000)).toBe("0:00");
-    expect(atOutputEnd({ scrollHeight: 300, scrollTop: 160, clientHeight: 140 })).toBe(true);
-    expect(atOutputEnd({ scrollHeight: 300, scrollTop: 0, clientHeight: 140 })).toBe(false);
+    expect(atOutputEnd({ scrollHeight: 300, scrollTop: 160, clientHeight: 140 })).toBe(
+      true,
+    );
+    expect(atOutputEnd({ scrollHeight: 300, scrollTop: 0, clientHeight: 140 })).toBe(
+      false,
+    );
   });
 });

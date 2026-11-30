@@ -4,12 +4,25 @@ import {
   type sandboxConfig,
 } from "./risa-linux-sandbox";
 
-import { isTerminalSize, terminalSizes, type TerminalSize } from "./risa-terminal-display";
+import {
+  isTerminalSize,
+  terminalSizes,
+  type TerminalSize,
+} from "./risa-terminal-display";
 import type { LinuxProfile } from "./risa-linux-profiles";
 
 type Config = NonNullable<ReturnType<typeof sandboxConfig>>;
 export type ShellInput = {
-  kind: "line" | "text" | "key" | "refresh" | "clear" | "script" | "complete" | "debug" | "resize";
+  kind:
+    | "line"
+    | "text"
+    | "key"
+    | "refresh"
+    | "clear"
+    | "script"
+    | "complete"
+    | "debug"
+    | "resize";
   line?: number;
   value: string;
 };
@@ -126,7 +139,15 @@ function debugCommand(): string {
 
 export function resizeArguments(size: TerminalSize): string[] {
   const { columns, rows } = terminalSizes[size];
-  return [tmux + " resize-window -t risa:0 -x " + columns + " -y " + rows + " && sleep 0.2 && " + capture];
+  return [
+    tmux +
+      " resize-window -t risa:0 -x " +
+      columns +
+      " -y " +
+      rows +
+      " && sleep 0.2 && " +
+      capture,
+  ];
 }
 
 export function shellArguments(input: ShellInput): string[] {

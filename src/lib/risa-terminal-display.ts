@@ -30,7 +30,10 @@ export function atOutputEnd(scroll: {
   return scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 32;
 }
 
-export function searchOutput(output: string, query: string): { text: string; match: boolean }[] {
+export function searchOutput(
+  output: string,
+  query: string,
+): { text: string; match: boolean }[] {
   if (!query) {
     return [{ text: output, match: false }];
   }
