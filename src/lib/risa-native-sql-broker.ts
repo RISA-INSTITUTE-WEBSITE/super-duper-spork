@@ -6,13 +6,14 @@ import socket
 import subprocess
 import base64
 import sys
+import uuid
 from pathlib import Path
 
 root = Path.home() / ".local/risa-sql"
 sock_path = str(root / "query.sock")
 limit = 16000
 
-def connect(engine):
+def connect(engine, database="practice", user="risa"):
     if engine == "postgresql":
         import psycopg2
         db = psycopg2.connect(host=str(root / "pg"), dbname="practice", user="risa",
@@ -21,8 +22,8 @@ def connect(engine):
         return db
     import pymysql
     from pymysql.constants import CLIENT
-    db = pymysql.connect(unix_socket=str(root / "mysql/mysql.sock"), user="risa",
-                         database="practice", autocommit=True, local_infile=False,
+    db = pymysql.connect(unix_socket=str(root / "mysql/mysql.sock"), user=user,
+                         database=database, autocommit=True, local_infile=False,
                          connect_timeout=3, read_timeout=6, write_timeout=3,
                          client_flag=CLIENT.MULTI_STATEMENTS)
     with db.cursor() as cur:
@@ -64,7 +65,7 @@ def require_idle(db, engine):
     elif db.server_status & 1:
         raise ValueError("Commit or roll back before saving or restoring.")
 
-def backup(db, engine):
+def backup(db, engine, database, user):
     require_idle(db, engine)
     if engine == "postgresql":
         args = ["pg_dump", "-h", str(root / "pg"), "-U", "risa", "-d", "practice",
@@ -72,37 +73,81 @@ def backup(db, engine):
                 "--schema=public"]
     else:
         args = ["mysqldump", "--no-defaults", "--protocol=SOCKET",
-                "--socket=" + str(root / "mysql/mysql.sock"), "-u", "risa",
+                "--socket=" + str(root / "mysql/mysql.sock"), "-u", user,
                 "--no-tablespaces", "--skip-lock-tables", "--single-transaction",
-                "--set-gtid-purged=OFF", "--skip-comments", "practice"]
+                "--set-gtid-purged=OFF", "--skip-comments", database]
     output = subprocess.run(args, capture_output=True, timeout=5, check=True).stdout.decode("utf-8")
     if engine == "postgresql":
         output = chr(10).join(line for line in output.splitlines()
-                              if not line.startswith(("\\restrict ", "\\unrestrict ")))
+                              if not line.startswith((chr(92) + "restrict ", chr(92) + "unrestrict ")))
     raw = output.encode("utf-8")
     if len(raw) > 16000:
         raise ValueError("Native backup exceeds the 16 KB project limit.")
     return "RISA_NATIVE_DUMP:" + base64.b64encode(raw).decode("ascii")
 
-def restore(db, engine, dump):
+def mysql_admin():
+    import pymysql
+    return pymysql.connect(unix_socket=str(root / "mysql/mysql.sock"),
+                           user="root", autocommit=True, local_infile=False,
+                           connect_timeout=3, read_timeout=6, write_timeout=3)
+
+def discard_candidate(database, user):
+    # Only generated identifiers are accepted by this privileged helper.
+    if not database.startswith("risa_p_") or not user.startswith("risa_u_"):
+        return
+    with mysql_admin() as admin:
+        with admin.cursor() as cur:
+            cur.execute("DROP DATABASE IF EXISTS " + database)
+            cur.execute("DROP USER IF EXISTS '" + user + "'@'localhost'")
+
+def mysql_restore(dump):
+    suffix = uuid.uuid4().hex[:16]
+    database, user = "risa_p_" + suffix, "risa_u_" + suffix
+    candidate = None
+    try:
+        with mysql_admin() as admin:
+            with admin.cursor() as cur:
+                cur.execute("CREATE DATABASE " + database)
+                cur.execute("CREATE USER '" + user + "'@'localhost' IDENTIFIED BY ''")
+                cur.execute("GRANT ALL PRIVILEGES ON " + database + ".* TO '" + user + "'@'localhost'")
+        candidate = connect("mysql", database, user)
+        execute(candidate, dump, "mysql")
+        require_idle(candidate, "mysql")
+        with candidate.cursor() as cur:
+            cur.execute("SELECT DATABASE()")
+            if cur.fetchone()[0] != database:
+                raise ValueError("Backup switched database.")
+        return candidate, database, user
+    except Exception:
+        if candidate is not None:
+            candidate.close()
+        discard_candidate(database, user)
+        raise
+
+def restore(db, engine, dump, database, user):
     require_idle(db, engine)
     if not isinstance(dump, str) or not dump.strip() or len(dump.encode("utf-8")) > 16000:
         raise ValueError("Invalid or oversized project.")
-    # The database protocol interprets SQL only, never CLI meta-commands.
+    if engine == "mysql":
+        candidate, next_database, next_user = mysql_restore(dump)
+        db.close()
+        try:
+            discard_candidate(database, user)
+        except Exception:
+            pass  # The retired database is isolated until VM expiry.
+        return candidate, next_database, next_user
+    # PostgreSQL executes the dump in one transaction on a separate connection.
     candidate = connect(engine)
     try:
-        if engine == "postgresql":
-            candidate.autocommit = False
+        candidate.autocommit = False
         execute(candidate, dump, engine)
-        if engine == "postgresql":
-            candidate.commit()
+        candidate.commit()
     except Exception:
-        if engine == "postgresql":
-            candidate.rollback()
+        candidate.rollback()
         raise
     finally:
         candidate.close()
-    return "Backup applied. Inspect the database before continuing."
+    return db, database, user
 
 def recv_request(conn):
     with conn.makefile("rb") as reader:
@@ -110,6 +155,7 @@ def recv_request(conn):
 
 def serve(engine):
     db = connect(engine)
+    database, user = "practice", "risa"
     os.umask(0o077)
     if os.path.exists(sock_path):
         os.unlink(sock_path)
@@ -125,9 +171,10 @@ def serve(engine):
                     query = request.get("query")
                     mode = request.get("mode")
                     if mode == "backup":
-                        output = backup(db, engine)
+                        output = backup(db, engine, database, user)
                     elif mode == "restore":
-                        output = restore(db, engine, query)
+                        db, database, user = restore(db, engine, query, database, user)
+                        output = "Backup applied. Inspect the database before continuing."
                     elif mode == "query" and isinstance(query, str) and query.strip() and len(query) <= 4000:
                         output = execute(db, query, engine)
                     else:
