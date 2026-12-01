@@ -65,7 +65,9 @@ export function NativeSqlProjects({ engine, session, busy, setBusy, onOutput }: 
           type="button"
           className={sqlButton}
           disabled={!project || busy}
-          onClick={() => downloadSqlFile(engine + "-project.sql", project ?? "", "text/plain")}
+          onClick={() =>
+            downloadSqlFile(engine + "-project.sql", project ?? "", "text/plain")
+          }
         >
           Download native backup
         </button>
@@ -83,7 +85,9 @@ export function NativeSqlProjects({ engine, session, busy, setBusy, onOutput }: 
                 onOutput("Choose a SQL backup of at most 16 KB.");
                 return;
               }
-              if (window.confirm("Apply this SQL file to the current disposable database?")) {
+              if (
+                window.confirm("Apply this SQL file to the current disposable database?")
+              ) {
                 try {
                   await transfer("restore", await file.text());
                 } catch {
