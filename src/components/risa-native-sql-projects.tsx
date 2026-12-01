@@ -27,13 +27,13 @@ export function NativeSqlProjects({ engine, session, busy, setBusy, onOutput }: 
       setProject(undefined);
     }
     try {
-      const result = await transferNativeSql(engine, session, mode, dump);
-      if ("dump" in result && result.dump) {
+      const result = await transferNativeSql(engine, session, { mode, dump });
+      if (result.dump) {
         setProject(result.dump);
         onOutput("Native project ready to download or save to cloud.");
-      } else if ("restored" in result && result.restored) {
+      } else if (result.restored) {
         setProject(undefined);
-        onOutput(result.output);
+        onOutput(result.output ?? "Backup applied.");
       } else {
         onOutput(result.error ?? "Project operation failed.");
       }
