@@ -101,7 +101,9 @@ export function buildSqlProgram(source: string): string {
     (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"),
   );
   return (
-    sqliteProgram + "\n_sql_run(_risa_sql_database, _sql_json.loads(" +
-    JSON.stringify(literal) + "))\n"
+    sqliteProgram +
+    "\n_sql_run(_risa_sql_database, _sql_json.loads(" +
+    JSON.stringify(literal) +
+    "))\n"
   );
 }
