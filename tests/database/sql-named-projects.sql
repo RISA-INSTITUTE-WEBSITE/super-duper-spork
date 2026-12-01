@@ -24,7 +24,7 @@ do $$ begin
  exception when check_violation then null; end;
 end $$;
 update public.risa_sql_projects set dump=repeat('x',64000) where engine='mysql' and slot=1;
-do $ begin
+do $$ begin
  for i in 1..7 loop
   update public.risa_sql_projects set dump='SELECT '||i where engine='sqlite' and slot=1;
  end loop;
@@ -34,7 +34,7 @@ do $ begin
   delete from public.risa_sql_project_revisions where engine='sqlite';
   raise exception 'revision direct deletion allowed';
  exception when insufficient_privilege then null; end;
-end $;
+end $$;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000009',true);
 do $$ begin
  if exists(select 1 from public.risa_sql_projects) then raise exception 'cross-owner read'; end if;
