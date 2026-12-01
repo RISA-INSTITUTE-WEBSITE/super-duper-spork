@@ -97,8 +97,8 @@ export function NativeSqlPanel() {
       <div className="mt-3 space-y-3">
         <p className="text-xs text-slate-600">
           Separate, fifteen-minute, administrator-only database sandboxes. Each session
-          retains its database connection, so transactions can span multiple runs.
-          Data is discarded when the session ends unless exported.
+          retains its database connection, so transactions can span multiple runs. Data is
+          discarded when the session ends unless exported.
         </p>
         <label className="flex flex-wrap items-center gap-2 text-sm font-bold">
           Database engine
