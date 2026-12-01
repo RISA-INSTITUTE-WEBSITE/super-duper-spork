@@ -37,13 +37,16 @@ type EditorProps = {
   schema: SqlTable[];
   onChange: (value: string) => void;
   onRun: () => void;
+  onRunSelection?: (query: string) => void;
   engine?: string;
   label?: string;
   maxLength?: number;
 };
 
-export function SqlEditor({ source, schema, onChange, onRun, engine = "sqlite", label = "SQL editor", maxLength = 8000 }: EditorProps) {
+export function SqlEditor({ source, schema, onChange, onRun, onRunSelection, engine = "sqlite", label = "SQL editor", maxLength = 8000 }: EditorProps) {
   const [cursor, setCursor] = useState(0);
+  const [end, setEnd] = useState(0);
+  const selected = source.slice(cursor, end);
   const suggestions = sqlCompletions(source, cursor, schema);
   return (
     <div className="space-y-2">
@@ -54,8 +57,9 @@ export function SqlEditor({ source, schema, onChange, onRun, engine = "sqlite", 
           onChange={(event) => {
             onChange(event.target.value);
             setCursor(event.target.selectionStart);
+            setEnd(event.target.selectionEnd);
           }}
-          onSelect={(event) => setCursor(event.currentTarget.selectionStart)}
+          onSelect={(event) => { setCursor(event.currentTarget.selectionStart); setEnd(event.currentTarget.selectionEnd); }}
           onKeyDown={(event) => {
             if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
               event.preventDefault();
@@ -68,6 +72,7 @@ export function SqlEditor({ source, schema, onChange, onRun, engine = "sqlite", 
           className="mt-2 w-full rounded-xl bg-slate-950 p-4 font-mono text-sm text-white"
         />
       </label>
+      {onRunSelection && <button type="button" className={sqlButton} disabled={!selected.trim()} onClick={() => onRunSelection(selected)}>Run selected SQL</button>}
       <div
         aria-hidden="true"
         className="max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-950 p-3 font-mono text-xs"
