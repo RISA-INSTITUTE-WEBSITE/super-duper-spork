@@ -10,7 +10,10 @@ const examples = [
   { label: "List tables", sql: "SELECT name FROM sqlite_schema WHERE type = 'table';" },
   { label: "Table structure", sql: "PRAGMA table_info(students);" },
   { label: "Aggregate", sql: "SELECT AVG(score) AS average_score FROM students;" },
-  { label: "Transaction", sql: "BEGIN; UPDATE students SET score = 90 WHERE name = 'Ben'; SELECT * FROM students; ROLLBACK;" },
+  {
+    label: "Transaction",
+    sql: "BEGIN; UPDATE students SET score = 90 WHERE name = 'Ben'; SELECT * FROM students; ROLLBACK;",
+  },
 ] as const;
 
 const buttonStyle =
