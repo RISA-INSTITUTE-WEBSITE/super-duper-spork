@@ -26,6 +26,10 @@ export function terminalShortcut(event: ShortcutInput, empty: boolean): string |
     ArrowLeft: "Left",
     ArrowRight: "Right",
     Escape: "Escape",
+    Home: "Home",
+    End: "End",
+    PageUp: "PageUp",
+    PageDown: "PageDown",
   };
   return keys[event.key] ?? null;
 }

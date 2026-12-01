@@ -339,3 +339,24 @@ test("PowerShell project stores named scripts across reloads", async ({ page }) 
     .selectOption("lesson.ps1");
   await expect(page.getByRole("button", { name: "Run project" })).toBeDisabled();
 });
+
+test("Linux terminal display controls preserve the transcript", async ({ page }) => {
+  await setLabSession(page, "admin");
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Linux terminal" }).click();
+  const terminal = page.getByRole("region", { name: "Linux Terminal" });
+  const output = terminal.getByLabel("Terminal output", { exact: true });
+  await expect(output).toContainText("Start an isolated Linux session.");
+  await terminal.getByLabel("Terminal font size").selectOption("18");
+  await expect(output).toHaveCSS("font-size", "18px");
+  await terminal.getByRole("button", { name: "Wrap lines" }).click();
+  await expect(output).toHaveCSS("white-space", "pre-wrap");
+  await terminal.getByLabel("Find in terminal output").fill("Linux");
+  await expect(output.locator("mark")).toHaveText("Linux");
+  await expect(output).toContainText("Start an isolated Linux session.");
+  await terminal.getByRole("button", { name: "Expand terminal" }).click();
+  await expect(terminal.getByRole("button", { name: "Reduce terminal" })).toBeVisible();
+  await expect(terminal.getByLabel("Native terminal size")).toBeDisabled();
+  await terminal.getByLabel("Live output").uncheck();
+  await expect(terminal.getByLabel("Live output")).not.toBeChecked();
+});

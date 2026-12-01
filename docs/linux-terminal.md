@@ -161,3 +161,17 @@ write assertions using throw. This is not Pester or automatic test discovery.
 PowerShellGet and PSResourceGet are installed; the guide exposes discovery,
 repository metadata, and local module commands. Online installation remains
 blocked. No remote Git credential or network access is provided.
+
+### Terminal display and native screen controls
+
+Expand or reduce the output area, change font size, wrap lines, search the
+visible transcript, copy it or download it as text. Scrolling away from the
+bottom pauses scroll-following; Jump to latest resumes it. The session timer
+shows remaining time without extending the existing five-minute VM lease.
+
+Interactive Ubuntu and PowerShell support native tmux resize presets:
+80x24, 100x30 and 132x40. Arch command mode has no native screen to resize.
+Live output polling uses a faster interval when output changes, backs off
+when idle or on errors, and pauses when the page is hidden or Live output
+is switched off. Refresh remains available. The transport is still a
+plain-text pane snapshot, not a streaming ANSI terminal emulator.

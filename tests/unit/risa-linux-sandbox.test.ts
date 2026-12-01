@@ -19,6 +19,12 @@ import {
   saveProjectScript,
   validProjectRun,
 } from "@/lib/risa-powershell-project";
+import {
+  atOutputEnd,
+  nextPollDelay,
+  searchOutput,
+  sessionTime,
+} from "@/lib/risa-terminal-display";
 import { terminalShortcut } from "@/lib/risa-terminal-shortcuts";
 
 import { isShellInput, shellArguments, shellStartup } from "@/lib/risa-linux-interactive";
@@ -411,5 +417,38 @@ describe("Runtime transport resilience", () => {
     expect(
       testRunArguments([{ name: "main.Tests.ps1", source: "" }], "main.Tests.ps1")[0],
     ).toContain("trap 'rm -rf");
+  });
+});
+
+describe("terminal display and native screen sizing", () => {
+  it("accepts only fixed native window dimensions", () => {
+    const input = { kind: "resize", value: "wide" } as const;
+    expect(isShellInput(input)).toBe(true);
+    expect(shellArguments(input)[0]).toContain("resize-window -t risa:0 -x 132 -y 40");
+    expect(isShellInput({ kind: "resize", value: "80; echo unexpected" })).toBe(false);
+  });
+
+  it("preserves literal output and highlights exact searches", () => {
+    const output = "a.b A.B axb";
+    const pieces = searchOutput(output, "a.b");
+    expect(pieces.map((piece) => piece.text).join("")).toBe(output);
+    expect(pieces.filter((piece) => piece.match).map((piece) => piece.text)).toEqual([
+      "a.b",
+      "A.B",
+    ]);
+  });
+
+  it("uses adaptive polling and never shows a negative countdown", () => {
+    expect(nextPollDelay(true, false)).toBe(1200);
+    expect(nextPollDelay(false, false)).toBe(4500);
+    expect(nextPollDelay(false, true)).toBe(8000);
+    expect(sessionTime(62000, 1000)).toBe("1:01");
+    expect(sessionTime(1000, 62000)).toBe("0:00");
+    expect(atOutputEnd({ scrollHeight: 300, scrollTop: 160, clientHeight: 140 })).toBe(
+      true,
+    );
+    expect(atOutputEnd({ scrollHeight: 300, scrollTop: 0, clientHeight: 140 })).toBe(
+      false,
+    );
   });
 });
