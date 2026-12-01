@@ -39,3 +39,38 @@ test("SQLite supports joins, rollback, isolation and reset", async ({ page }) =>
   await execute("SELECT COUNT(*) AS count FROM students;", "3");
   await expect(sql.locator("iframe")).toHaveAttribute("sandbox", "allow-scripts");
 });
+
+test("SQL studio exposes schema, query plans, CSV and native engines", async ({ page }) => {
+  test.setTimeout(420_000);
+  await setLabSession(page, "admin");
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Database" }).click();
+  const sql = page.getByRole("region", { name: "SQL Terminal" });
+  const editor = sql.getByRole("textbox", { name: "SQL editor" });
+  const run = sql.getByRole("button", { name: "Run SQL" });
+  await run.click();
+  await expect(sql.locator("pre")).toContainText("2 rows", { timeout: 190_000 });
+  await expect(sql.getByText("students (table)")).toBeVisible();
+  await expect(sql.getByRole("button", { name: "Export CSV" })).toBeEnabled();
+  await editor.fill("SELECT * FROM students;");
+  await sql.getByRole("button", { name: "Explain query" }).click();
+  await expect(sql.locator("pre")).toContainText("SCAN students");
+  await sql.getByText("Scripts, CSV and projects").click();
+  await sql.getByRole("button", { name: "Prepare project backup" }).click();
+  await expect(sql.locator("pre")).toContainText("Project ready to download.");
+  await expect(sql.getByRole("button", { name: "Download project" })).toBeEnabled();
+  await sql.getByLabel("Import CSV").setInputFiles({
+    name: "sample.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("name,score\nDina,80\n"),
+  });
+  await expect(sql.locator("pre")).toContainText("1 rows imported");
+  await editor.fill("SELECT * FROM csv_import;");
+  await run.click();
+  await expect(sql.locator("pre")).toContainText("Dina | 80");
+  await sql.getByText("Native PostgreSQL and MySQL labs").click();
+  const engine = sql.getByRole("combobox", { name: "Database engine" });
+  await engine.selectOption("mysql");
+  await expect(engine).toHaveValue("mysql");
+  await expect(sql.getByRole("button", { name: "Run native SQL" })).toBeDisabled();
+});
