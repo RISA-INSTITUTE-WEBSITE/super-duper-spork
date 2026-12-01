@@ -2,7 +2,8 @@
 // The existing opaque-origin worker owns the database for this studio only.
 export const sqlInputLimit = 2000;
 
-const sqliteProgram = `import sqlite3 as _sql
+const sqliteProgram = `import json as _sql_json
+import sqlite3 as _sql
 import time as _clock
 
 def _sql_authorize(action, first, second, database, trigger):
@@ -99,5 +100,8 @@ export function buildSqlProgram(source: string): string {
     /[\u007f-\uffff]/g,
     (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"),
   );
-  return sqliteProgram + "\n_sql_run(_risa_sql_database, " + literal + ")\n";
+  return (
+    sqliteProgram + "\n_sql_run(_risa_sql_database, _sql_json.loads(" +
+    JSON.stringify(literal) + "))\n"
+  );
 }
