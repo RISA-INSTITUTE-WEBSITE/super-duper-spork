@@ -83,7 +83,11 @@ async function sessionContext(engine: NativeSqlEngine, session: string) {
   return details ? { ...ctx, config, details } : null;
 }
 
-export async function runNativeSql(engine: NativeSqlEngine, session: string, query: string) {
+export async function runNativeSql(
+  engine: NativeSqlEngine,
+  session: string,
+  query: string,
+) {
   const ctx = await sessionContext(engine, session);
   if (!ctx || !validNativeQuery(query)) {
     return { error: "Invalid SQL or expired database session." };
