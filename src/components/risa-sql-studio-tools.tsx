@@ -37,15 +37,18 @@ type EditorProps = {
   schema: SqlTable[];
   onChange: (value: string) => void;
   onRun: () => void;
+  engine?: string;
+  label?: string;
+  maxLength?: number;
 };
 
-export function SqlEditor({ source, schema, onChange, onRun }: EditorProps) {
+export function SqlEditor({ source, schema, onChange, onRun, engine = "sqlite", label = "SQL editor", maxLength = 8000 }: EditorProps) {
   const [cursor, setCursor] = useState(0);
   const suggestions = sqlCompletions(source, cursor, schema);
   return (
     <div className="space-y-2">
       <label className="block text-sm font-bold">
-        SQL editor
+        {label}
         <textarea
           value={source}
           onChange={(event) => {
@@ -59,7 +62,7 @@ export function SqlEditor({ source, schema, onChange, onRun }: EditorProps) {
               onRun();
             }
           }}
-          maxLength={8000}
+          maxLength={maxLength}
           rows={8}
           spellCheck={false}
           className="mt-2 w-full rounded-xl bg-slate-950 p-4 font-mono text-sm text-white"
@@ -84,7 +87,7 @@ export function SqlEditor({ source, schema, onChange, onRun }: EditorProps) {
             key={word}
             type="button"
             className={sqlButton}
-            onClick={() => onChange(completeSql(source, cursor, word))}
+            onClick={() => onChange(completeSql(source, cursor, word, engine))}
           >
             {word}
           </button>
@@ -97,8 +100,10 @@ export function SqlEditor({ source, schema, onChange, onRun }: EditorProps) {
 export function SqlSchema({
   tables,
   onSelect,
+  engine = "sqlite",
 }: {
   tables: SqlTable[];
+  engine?: string;
   onSelect: (sql: string) => void;
 }) {
   return (
@@ -116,7 +121,7 @@ export function SqlSchema({
             type="button"
             className="text-xs text-green-800 underline"
             onClick={() =>
-              onSelect("SELECT * FROM " + quoteSqlIdentifier(table.name) + ";")
+              onSelect("SELECT * FROM " + quoteSqlIdentifier(table.name, engine) + ";")
             }
           >
             Preview rows
