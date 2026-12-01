@@ -33,7 +33,7 @@ mysql --no-defaults --protocol=SOCKET --socket="$root/mysql.sock" -u risa practi
 START_MY
 
 chmod 700 "$root/start-postgres.sh" "$root/start-mysql.sh"
-"$pgbin/initdb" -D "$root/pg/data" --auth-local=trust --auth-host=reject --no-locale
+"$pgbin/initdb" -D "$root/pg/data" --auth-local=trust --auth-host=reject --no-locale --encoding=UTF8
 "$pgbin/pg_ctl" -D "$root/pg/data" -l "$root/pg/server.log" -w \
   -o "-c listen_addresses='' -k $root/pg" start
 psql -X -v ON_ERROR_STOP=1 -h "$root/pg" -d postgres -c 'CREATE ROLE risa LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;'
