@@ -61,6 +61,7 @@ test("SQL studio exposes schema, query plans, CSV and native engines", async ({
   await sql.getByRole("button", { name: "Prepare project backup" }).click();
   await expect(sql.locator("pre")).toContainText("Project ready to download.");
   await expect(sql.getByRole("button", { name: "Download project" })).toBeEnabled();
+  await expect(sql.getByRole("button", { name: "Save to cloud" })).toBeEnabled();
   await sql.getByLabel("Import CSV").setInputFiles({
     name: "sample.csv",
     mimeType: "text/csv",
@@ -70,6 +71,19 @@ test("SQL studio exposes schema, query plans, CSV and native engines", async ({
   await editor.fill("SELECT * FROM csv_import;");
   await run.click();
   await expect(sql.locator("pre")).toContainText("Dina | 80");
+  page.once("dialog", (dialog) => dialog.accept());
+  await sql.getByLabel("Restore project", { exact: true }).setInputFiles({
+    name: "project.sql",
+    mimeType: "text/plain",
+    buffer: Buffer.from("CREATE TABLE restored (id INTEGER); INSERT INTO restored VALUES (7);"),
+  });
+  await expect(sql.locator("pre")).toContainText("Project restored.");
+  await editor.fill("SELECT * FROM restored;");
+  await run.click();
+  await expect(sql.locator("pre")).toContainText("7");
+  await editor.fill("ATTACH DATABASE \':memory:\' AS other;");
+  await run.click();
+  await expect(sql.locator("pre")).toContainText("SQL error:");
   await sql.getByText("Native PostgreSQL and MySQL labs").click();
   const engine = sql.getByRole("combobox", { name: "Database engine" });
   await engine.selectOption("mysql");
