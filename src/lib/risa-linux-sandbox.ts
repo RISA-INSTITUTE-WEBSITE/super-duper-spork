@@ -147,19 +147,27 @@ export async function startLinux(
   return startIsolatedSandbox(config, linuxRuntimeSource(profile));
 }
 
-export async function startSandboxSnapshot(config: Config, snapshotId: string) {
+export async function startSandboxSnapshot(
+  config: Config,
+  snapshotId: string,
+  timeout = sessionDuration,
+) {
   if (!/^(snap_[A-Za-z0-9]{28}|vhs_[a-z0-9]{28})$/.test(snapshotId)) {
     throw new LinuxRuntimeError("Invalid runtime snapshot configuration.");
   }
-  return startIsolatedSandbox(config, { source: { type: "snapshot", snapshotId } });
+  return startIsolatedSandbox(config, { source: { type: "snapshot", snapshotId } }, timeout);
 }
 
-async function startIsolatedSandbox(config: Config, source: object): Promise<string> {
+async function startIsolatedSandbox(
+  config: Config,
+  source: object,
+  timeout = sessionDuration,
+): Promise<string> {
   const response = await request(config, "/v3/sandboxes", {
     projectId: config.project,
     ...source,
     resources: { vcpus: 1 },
-    timeout: sessionDuration,
+    timeout,
     persistent: false,
     networkPolicy: { mode: "deny-all" },
     ports: [],
