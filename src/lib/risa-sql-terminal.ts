@@ -116,13 +116,22 @@ def _sql_restore(db, text):
     if db.in_transaction:
         raise ValueError('Commit or roll back before restoring a project.')
     candidate = _sql_create(False)
+    # iterdump may order child tables before parents. Check all constraints
+    # after restoring into a new connection, before replacing the old one.
+    candidate.set_authorizer(None)
+    candidate.execute('PRAGMA foreign_keys = OFF')
+    candidate.set_authorizer(_sql_authorize)
     deadline = _clock.monotonic() + 3
     candidate.set_progress_handler(lambda: int(_clock.monotonic() > deadline), 1000)
     try:
         candidate.executescript(text)
         if candidate.in_transaction:
             raise ValueError('Incomplete project transaction.')
-        # The connection enforces foreign keys during the restore.
+        candidate.set_authorizer(None)
+        if candidate.execute('PRAGMA foreign_key_check').fetchone():
+            raise ValueError('Project contains invalid foreign keys.')
+        candidate.execute('PRAGMA foreign_keys = ON')
+        candidate.set_authorizer(_sql_authorize)
         candidate.set_progress_handler(None, 0)
     except BaseException:
         candidate.close()
