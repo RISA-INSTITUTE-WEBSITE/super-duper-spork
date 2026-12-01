@@ -1,0 +1,32 @@
+name: Temporary SQL persistence verification
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    if: github.repository == 'RISA-INSTITUTE-WEBSITE/super-duper-spork' && github.head_ref == 'feature/sql-studio-persistence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Generate exact formatting patch
+        run: |
+          npm ci --ignore-scripts
+          npm exec prettier -- --write src/components/risa-sql-cloud-projects.tsx src/components/risa-native-sql-projects.tsx src/components/risa-native-sql-panel.tsx src/components/risa-sql-studio-tools.tsx src/components/risa-sql-terminal.tsx src/lib/risa-native-sql-broker.ts src/lib/risa-native-sql.ts src/lib/risa-sql-terminal.ts src/app/workspace/native-sql-actions.ts src/app/workspace/sql-named-project-actions.ts tests/unit/risa-sql-terminal.test.ts tests/unit/risa-sql-named-projects.test.ts docs/sql-terminal.md
+          git diff --no-color
+      - name: Verify
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run test:coverage
