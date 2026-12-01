@@ -50,7 +50,7 @@ export function NativeSqlProjects({ engine, session, busy, setBusy, onOutput }: 
       <p className="mt-2 text-xs text-slate-600">
         Commit or roll back before saving. Restores are staged in a new isolated database.
         A successful restore replaces the current database; a failed restore preserves it.
-        Backups are limited to 16 KB.
+        Backups are limited to 64 KB.
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button
@@ -81,8 +81,8 @@ export function NativeSqlProjects({ engine, session, busy, setBusy, onOutput }: 
             onChange={async (event) => {
               const file = event.target.files?.[0];
               event.target.value = "";
-              if (!file || file.size > 16000) {
-                onOutput("Choose a SQL backup of at most 16 KB.");
+              if (!file || file.size > 64000) {
+                onOutput("Choose a SQL backup of at most 64 KB.");
                 return;
               }
               if (
