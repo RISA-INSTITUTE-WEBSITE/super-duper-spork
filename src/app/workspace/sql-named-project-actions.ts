@@ -13,11 +13,11 @@ function validSlot(slot: unknown): slot is number {
   return typeof slot === "number" && Number.isInteger(slot) && slot >= 1 && slot <= 10;
 }
 
-function validDump(dump: unknown): dump is string {
+function validDump(dump: unknown, engine: Engine): dump is string {
   return (
     typeof dump === "string" &&
     dump.trim().length > 0 &&
-    Buffer.byteLength(dump, "utf8") <= 16000
+    Buffer.byteLength(dump, "utf8") <= (engine === "sqlite" ? 8000 : 64000)
   );
 }
 
@@ -68,7 +68,7 @@ export async function saveNamedSqlProject(
     return { error: "Invalid project." };
   }
   const { name, dump } = project;
-  if (!validEngine(engine) || !validSlot(slot) || !validDump(dump)) {
+  if (!validEngine(engine) || !validSlot(slot) || !validDump(dump, engine)) {
     return { error: "Invalid or oversized SQL project." };
   }
   if (!validProjectName(name)) {
@@ -110,7 +110,7 @@ export async function loadNamedSqlProject(engine: Engine, slot: number) {
   }
   const data: unknown = await response.json();
   const row = Array.isArray(data) ? data[0] : null;
-  return validDump(row?.dump) && typeof row.name === "string"
+  return validDump(row?.dump, engine) && typeof row.name === "string"
     ? { dump: row.dump, name: row.name as string }
     : { error: "No valid cloud backup exists in this slot." };
 }
@@ -130,4 +130,27 @@ export async function deleteNamedSqlProject(engine: Engine, slot: number) {
   return response?.ok
     ? { deleted: true }
     : { error: "Cloud backup could not be deleted." };
+}
+
+function revisionFilter(owner: string, engine: Engine, slot: number) {
+  return projectFilter(owner, engine, slot).replace("risa_sql_projects?", "risa_sql_project_revisions?");
+}
+
+export async function listSqlRevisions(engine: Engine, slot: number) {
+  const { token, identity } = await requireAdminSession();
+  if (!validEngine(engine) || !validSlot(slot)) return { error: "Invalid slot." };
+  const response = await requestStudentBackend(token, revisionFilter(identity.id, engine, slot) + "&select=id,name,saved_at&order=id.desc&limit=5");
+  if (!response?.ok) return { error: "Revision history unavailable." };
+  const rows: unknown = await response.json();
+  return Array.isArray(rows) ? { revisions: rows as { id: number; name: string; saved_at: string }[] } : { error: "Invalid revision response." };
+}
+
+export async function loadSqlRevision(engine: Engine, slot: number, id: number) {
+  const { token, identity } = await requireAdminSession();
+  if (!validEngine(engine) || !validSlot(slot) || !Number.isSafeInteger(id) || id <= 0) return { error: "Invalid revision." };
+  const response = await requestStudentBackend(token, revisionFilter(identity.id, engine, slot) + "&id=eq." + id + "&select=dump,name");
+  if (!response?.ok) return { error: "Revision unavailable." };
+  const rows: unknown = await response.json();
+  const row = Array.isArray(rows) ? rows[0] : null;
+  return validDump(row?.dump, engine) && typeof row.name === "string" ? { dump: row.dump, name: row.name as string } : { error: "Revision unavailable." };
 }
