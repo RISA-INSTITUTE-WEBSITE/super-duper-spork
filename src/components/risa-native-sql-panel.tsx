@@ -9,6 +9,7 @@ import {
 } from "@/app/workspace/native-sql-actions";
 import type { NativeSqlEngine } from "@/lib/risa-native-sql";
 import { sqlButton } from "./risa-sql-studio-tools";
+import { NativeSqlProjects } from "./risa-native-sql-projects";
 
 type NativeSession = { session: string; expires: number };
 
@@ -155,6 +156,14 @@ export function NativeSqlPanel() {
         >
           Run native SQL
         </button>
+        <NativeSqlProjects
+          key={engine}
+          engine={engine}
+          session={session?.session}
+          busy={busy}
+          setBusy={setBusy}
+          onOutput={setOutput}
+        />
         <div
           role="status"
           aria-label="Native SQL output"
