@@ -1,6 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { gunzipSync } from "node:zlib";
 import { headers } from "next/headers";
 
 import { releaseLabSlot } from "@/lib/risa-lab-capacity";
@@ -132,7 +133,7 @@ export async function endNativeSql(engine: NativeSqlEngine, session: string) {
 }
 
 function decodeNativeBackup(output: string) {
-  const prefix = "RISA_NATIVE_DUMP:";
+  const prefix = "RISA_NATIVE_GZIP:";
   const value = output.trim();
   if (
     !value.startsWith(prefix) ||
@@ -140,10 +141,12 @@ function decodeNativeBackup(output: string) {
   ) {
     return { error: "Invalid or truncated database backup." };
   }
-  const bytes = Buffer.from(value.slice(prefix.length), "base64");
-  return bytes.length <= 16000
-    ? { dump: bytes.toString("utf8") }
-    : { error: "Project exceeds the 16 KB limit." };
+  try {
+    const bytes = gunzipSync(Buffer.from(value.slice(prefix.length), "base64"), { maxOutputLength: 64000 });
+    return { dump: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+  } catch {
+    return { error: "Invalid, truncated or oversized compressed backup." };
+  }
 }
 
 type NativeTransferResult = {
@@ -160,7 +163,7 @@ function validTransfer(request: { mode: "backup" | "restore"; dump?: string }) {
     (request.mode === "backup" || request.mode === "restore") &&
     (request.dump === undefined ||
       (typeof request.dump === "string" &&
-        Buffer.byteLength(request.dump, "utf8") <= 16000))
+        Buffer.byteLength(request.dump, "utf8") <= 64000))
   );
 }
 
