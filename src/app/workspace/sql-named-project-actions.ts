@@ -133,24 +133,39 @@ export async function deleteNamedSqlProject(engine: Engine, slot: number) {
 }
 
 function revisionFilter(owner: string, engine: Engine, slot: number) {
-  return projectFilter(owner, engine, slot).replace("risa_sql_projects?", "risa_sql_project_revisions?");
+  return projectFilter(owner, engine, slot).replace(
+    "risa_sql_projects?",
+    "risa_sql_project_revisions?",
+  );
 }
 
 export async function listSqlRevisions(engine: Engine, slot: number) {
   const { token, identity } = await requireAdminSession();
   if (!validEngine(engine) || !validSlot(slot)) return { error: "Invalid slot." };
-  const response = await requestStudentBackend(token, revisionFilter(identity.id, engine, slot) + "&select=id,name,saved_at&order=id.desc&limit=5");
+  const response = await requestStudentBackend(
+    token,
+    revisionFilter(identity.id, engine, slot) +
+      "&select=id,name,saved_at&order=id.desc&limit=5",
+  );
   if (!response?.ok) return { error: "Revision history unavailable." };
   const rows: unknown = await response.json();
-  return Array.isArray(rows) ? { revisions: rows as { id: number; name: string; saved_at: string }[] } : { error: "Invalid revision response." };
+  return Array.isArray(rows)
+    ? { revisions: rows as { id: number; name: string; saved_at: string }[] }
+    : { error: "Invalid revision response." };
 }
 
 export async function loadSqlRevision(engine: Engine, slot: number, id: number) {
   const { token, identity } = await requireAdminSession();
-  if (!validEngine(engine) || !validSlot(slot) || !Number.isSafeInteger(id) || id <= 0) return { error: "Invalid revision." };
-  const response = await requestStudentBackend(token, revisionFilter(identity.id, engine, slot) + "&id=eq." + id + "&select=dump,name");
+  if (!validEngine(engine) || !validSlot(slot) || !Number.isSafeInteger(id) || id <= 0)
+    return { error: "Invalid revision." };
+  const response = await requestStudentBackend(
+    token,
+    revisionFilter(identity.id, engine, slot) + "&id=eq." + id + "&select=dump,name",
+  );
   if (!response?.ok) return { error: "Revision unavailable." };
   const rows: unknown = await response.json();
   const row = Array.isArray(rows) ? rows[0] : null;
-  return validDump(row?.dump, engine) && typeof row.name === "string" ? { dump: row.dump, name: row.name as string } : { error: "Revision unavailable." };
+  return validDump(row?.dump, engine) && typeof row.name === "string"
+    ? { dump: row.dump, name: row.name as string }
+    : { error: "Revision unavailable." };
 }
