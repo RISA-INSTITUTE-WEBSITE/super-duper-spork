@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   endNativeSql,
@@ -18,6 +18,17 @@ export function NativeSqlPanel() {
   const [source, setSource] = useState("SELECT VERSION();");
   const [output, setOutput] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!session) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setSession(null);
+      setOutput("Session expired. Start a new database session.");
+    }, Math.max(0, session.expires - Date.now()));
+    return () => clearTimeout(timer);
+  }, [session]);
 
   async function start() {
     setBusy(true);
@@ -81,7 +92,7 @@ export function NativeSqlPanel() {
       </summary>
       <div className="mt-3 space-y-3">
         <p className="text-xs text-slate-600">
-          Separate, five-minute, administrator-only database sandboxes. Each execution
+          Separate, fifteen-minute, administrator-only database sandboxes. Each execution
           opens a new client connection; transactions must be submitted in a single batch.
           Data is discarded when the session ends. No institutional database connection.
         </p>
