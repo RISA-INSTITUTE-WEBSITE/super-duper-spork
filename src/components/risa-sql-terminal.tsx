@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 
 import { buildSqlProgram, sqlInputLimit, type SqlMode } from "@/lib/risa-sql-terminal";
-import { parseSqlResponse, sqlResultText } from "@/lib/risa-sql-studio";
+import { parseSqlResponse, sqlResultText, type SqlResponse } from "@/lib/risa-sql-studio";
 import {
   downloadSqlFile,
   sqlButton,
@@ -153,6 +153,40 @@ function SqlHistory({
   );
 }
 
+function SqlResults({
+  output,
+  error,
+  response,
+}: {
+  output: string;
+  error: string;
+  response: SqlResponse | null;
+}) {
+  return (
+    <>
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      <h3 className="text-sm font-bold">Query results</h3>
+      <pre
+        aria-live="polite"
+        className="min-h-32 overflow-x-auto whitespace-pre-wrap rounded-xl bg-slate-950 p-4 font-mono text-sm text-green-200"
+      >
+        {response
+          ? response.results.map(sqlResultText).join("\n\n")
+          : output || "Run SQL to begin."}
+      </pre>
+      {response?.results.map((result, index) =>
+        result.columns ? (
+          <SqlResultTable key={output + index} result={result} />
+        ) : null,
+      )}
+    </>
+  );
+}
+
 export function SqlTerminal() {
   const frame = useRef<HTMLIFrameElement>(null);
   const runtime = useBrowserPython(frame);
@@ -160,6 +194,7 @@ export function SqlTerminal() {
   const [history, setHistory] = useState<string[]>([]);
   const [error, setError] = useState("");
   const response = parseSqlResponse(runtime.output);
+  const schema = response?.schema ?? [];
 
   function execute(query: string, mode: SqlMode = "query") {
     if (runtime.running) {
@@ -227,11 +262,11 @@ export function SqlTerminal() {
         ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
-        <SqlSchema tables={response?.schema ?? []} onSelect={setSource} />
+        <SqlSchema tables={schema} onSelect={setSource} />
         <div className="min-w-0 space-y-3">
           <SqlEditor
             source={source}
-            schema={response?.schema ?? []}
+            schema={schema}
             onChange={setSource}
             onRun={() => execute(source)}
           />
@@ -267,25 +302,7 @@ export function SqlTerminal() {
               Reset database
             </button>
           </div>
-          {error && (
-            <p role="alert" className="text-sm text-red-700">
-              {error}
-            </p>
-          )}
-          <h3 className="text-sm font-bold">Query results</h3>
-          <pre
-            aria-live="polite"
-            className="min-h-32 overflow-x-auto whitespace-pre-wrap rounded-xl bg-slate-950 p-4 font-mono text-sm text-green-200"
-          >
-            {response
-              ? response.results.map(sqlResultText).join("\n\n")
-              : runtime.output || "Run SQL to begin."}
-          </pre>
-          {response?.results.map((result, index) =>
-            result.columns ? (
-              <SqlResultTable key={runtime.output + index} result={result} />
-            ) : null,
-          )}
+          <SqlResults output={runtime.output} error={error} response={response} />
         </div>
       </div>
       <NativeSqlPanel />
