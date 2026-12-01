@@ -32,7 +32,7 @@ describe("named SQL projects", () => {
       await saveNamedSqlProject("mysql", 1, { name: "", dump: "SELECT 1" }),
     ).toHaveProperty("error");
     expect(
-      await saveNamedSqlProject("mysql", 1, { name: "Large", dump: "🧪".repeat(4001) }),
+      await saveNamedSqlProject("mysql", 1, { name: "Large", dump: "🧪".repeat(16001) }),
     ).toHaveProperty("error");
     expect(backend).not.toHaveBeenCalled();
   });
