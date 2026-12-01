@@ -40,7 +40,9 @@ test("SQLite supports joins, rollback, isolation and reset", async ({ page }) =>
   await expect(sql.locator("iframe")).toHaveAttribute("sandbox", "allow-scripts");
 });
 
-test("SQL studio exposes schema, query plans, CSV and native engines", async ({ page }) => {
+test("SQL studio exposes schema, query plans, CSV and native engines", async ({
+  page,
+}) => {
   test.setTimeout(420_000);
   await setLabSession(page, "admin");
   await page.goto("/workspace");
