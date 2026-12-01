@@ -147,7 +147,16 @@ export function NativeSqlPanel() {
           </p>
         )}
         <SqlSchema tables={schema} onSelect={setSource} engine={engine} />
-        <SqlEditor source={source} schema={schema} onChange={setSource} onRun={() => void run()} onRunSelection={(query) => void run(query)} engine={engine} label="Native SQL editor" maxLength={4000} />
+        <SqlEditor
+          source={source}
+          schema={schema}
+          onChange={setSource}
+          onRun={() => void run()}
+          onRunSelection={(query) => void run(query)}
+          engine={engine}
+          label="Native SQL editor"
+          maxLength={4000}
+        />
         <button
           type="button"
           className={sqlButton}
@@ -156,8 +165,22 @@ export function NativeSqlPanel() {
         >
           Run native SQL
         </button>
-        <button type="button" className={sqlButton} disabled={busy || !source.trim()} onClick={() => setSource("EXPLAIN " + source)}>Generate EXPLAIN</button>
-        <SqlIdeTools engine={engine} schema={schema} source={source} response={response} onSource={setSource} busy={busy}/>
+        <button
+          type="button"
+          className={sqlButton}
+          disabled={busy || !source.trim()}
+          onClick={() => setSource("EXPLAIN " + source)}
+        >
+          Generate EXPLAIN
+        </button>
+        <SqlIdeTools
+          engine={engine}
+          schema={schema}
+          source={source}
+          response={response}
+          onSource={setSource}
+          busy={busy}
+        />
         <NativeSqlProjects
           key={engine}
           engine={engine}
@@ -171,9 +194,15 @@ export function NativeSqlPanel() {
           aria-label="Native SQL output"
           className="min-h-16 whitespace-pre-wrap break-words rounded-xl bg-slate-950 p-3 font-mono text-xs text-green-200"
         >
-          {busy ? "Working…" : response ? response.results.map(sqlResultText).join("\n\n") : output || "Start a database session first."}
+          {busy
+            ? "Working…"
+            : response
+              ? response.results.map(sqlResultText).join("\n\n")
+              : output || "Start a database session first."}
         </div>
-        {response?.results.map((result,index) => result.columns ? <SqlResultTable key={output+index} result={result}/> : null)}
+        {response?.results.map((result, index) =>
+          result.columns ? <SqlResultTable key={output + index} result={result} /> : null,
+        )}
       </div>
     </details>
   );
