@@ -56,13 +56,13 @@ export function NativeSqlPanel() {
     }
   }
 
-  async function run() {
-    if (!session) {
+  async function run(query = source) {
+    if (!session || busy || !query.trim()) {
       return;
     }
     setBusy(true);
     try {
-      const result = await runNativeSql(engine, session.session, source);
+      const result = await runNativeSql(engine, session.session, query);
       const next = "error" in result ? (result.error ?? "Query failed.") : result.output;
       const parsed = parseSqlResponse(next);
       if (parsed?.schemaFresh) setSchema(parsed.schema);
@@ -147,12 +147,12 @@ export function NativeSqlPanel() {
           </p>
         )}
         <SqlSchema tables={schema} onSelect={setSource} engine={engine} />
-        <SqlEditor source={source} schema={schema} onChange={setSource} onRun={() => { if (!busy && session && source.trim()) void run(); }} engine={engine} label="Native SQL editor" maxLength={4000} />
+        <SqlEditor source={source} schema={schema} onChange={setSource} onRun={() => void run()} onRunSelection={(query) => void run(query)} engine={engine} label="Native SQL editor" maxLength={4000} />
         <button
           type="button"
           className={sqlButton}
           disabled={busy || !session || !source.trim()}
-          onClick={run}
+          onClick={() => void run()}
         >
           Run native SQL
         </button>
