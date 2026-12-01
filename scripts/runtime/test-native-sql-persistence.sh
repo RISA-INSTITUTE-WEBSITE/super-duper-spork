@@ -36,8 +36,8 @@ for engine in postgresql mysql; do
     q "CREATE SCHEMA lab; CREATE TABLE lab.demo(id INT); INSERT INTO lab.demo VALUES(123);"
   fi
   dump=$(p backup "")
-  case "$dump" in RISA_NATIVE_DUMP:*) ;; *) exit 1;; esac
-  dump=$(printf '%s' "${dump#RISA_NATIVE_DUMP:}" | base64 -d)
+  case "$dump" in RISA_NATIVE_GZIP:*) ;; *) exit 1;; esac
+  dump=$(printf '%s' "${dump#RISA_NATIVE_GZIP:}" | base64 -d | gzip -d)
   q "UPDATE students SET score=82 WHERE name='Ada';"
   q 'CREATE TABLE unrelated(id INT);'
   if p restore 'CREATE TABLE bad(id INT); SELECT * FROM nonexistent;'; then exit 2; fi
@@ -51,7 +51,7 @@ for engine in postgresql mysql; do
   else
     if q 'SELECT * FROM practice.students;'; then exit 5; fi
   fi
-  p backup "" | grep -q RISA_NATIVE_DUMP:
+  p backup "" | grep -q RISA_NATIVE_GZIP:
   p restore "$dump"
   q "SELECT score FROM students WHERE name='Ada';" | grep -x 96
   q 'BEGIN;'
