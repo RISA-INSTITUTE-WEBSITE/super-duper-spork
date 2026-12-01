@@ -18,6 +18,7 @@ type Props = {
 export function SqlCloudProjects({ project, busy, onRestore }: Props) {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
+  const [loaded, setLoaded] = useState("");
 
   async function perform(action: "save" | "load" | "delete") {
     setPending(true);
@@ -29,13 +30,14 @@ export function SqlCloudProjects({ project, busy, onRestore }: Props) {
       } else if (action === "load") {
         const result = await loadSqlProject();
         if ("dump" in result && result.dump) {
-          onRestore(result.dump);
-          setMessage("Cloud backup loaded into restore operation. Check query results.");
+          setLoaded(result.dump);
+          setMessage("Cloud backup loaded. Apply it to replace your database.");
         } else {
           setMessage(result.error ?? "Cloud backup unavailable.");
         }
       } else {
         const result = await deleteSqlProject();
+        setLoaded("");
         setMessage(result.error ?? "Cloud backup deleted.");
       }
     } catch {
@@ -69,13 +71,22 @@ export function SqlCloudProjects({ project, busy, onRestore }: Props) {
           type="button"
           className={sqlButton}
           disabled={busy || pending}
+          onClick={() => void perform("load")}
+        >
+          Load cloud backup
+        </button>
+        <button
+          type="button"
+          className={sqlButton}
+          disabled={busy || pending || !loaded}
           onClick={() => {
             if (window.confirm("Replace the current database with your cloud backup?")) {
-              void perform("load");
+              onRestore(loaded);
+              setLoaded("");
             }
           }}
         >
-          Restore from cloud
+          Apply loaded backup
         </button>
         <button
           type="button"
