@@ -7,6 +7,8 @@ import subprocess
 import base64
 import sys
 import uuid
+import time
+import gzip
 from pathlib import Path
 
 root = Path.home() / ".local/risa-sql"
@@ -57,6 +59,75 @@ def execute(db, query, engine):
                     pass
                 break
     return chr(10).join(lines)[:limit]
+
+def transaction_state(db, engine):
+    if engine == "postgresql":
+        return {0: "idle", 2: "active", 3: "failed"}.get(db.get_transaction_status(), "unknown")
+    return "active" if db.server_status & 1 else "idle"
+
+def inspect_schema(db, engine):
+    scope = "current_schema()" if engine == "postgresql" else "DATABASE()"
+    with db.cursor() as cur:
+        cur.execute("SELECT table_name, table_type FROM information_schema.tables WHERE table_schema=" + scope + " ORDER BY table_name LIMIT 24")
+        tables = cur.fetchall()
+        result = []
+        for name, kind in tables:
+            cur.execute("SELECT column_name, data_type FROM information_schema.columns WHERE table_schema=" + scope + " AND table_name=%s ORDER BY ordinal_position LIMIT 32", (name,))
+            columns = cur.fetchall()
+            cur.execute("SELECT k.column_name FROM information_schema.table_constraints t JOIN information_schema.key_column_usage k ON t.constraint_schema=k.constraint_schema AND t.constraint_name=k.constraint_name AND t.table_name=k.table_name WHERE t.table_schema=" + scope + " AND t.table_name=%s AND t.constraint_type='PRIMARY KEY'", (name,))
+            primary = {row[0] for row in cur.fetchall()}
+            if engine == "mysql":
+                cur.execute("SELECT column_name, referenced_table_name, referenced_column_name FROM information_schema.key_column_usage WHERE table_schema=DATABASE() AND table_name=%s AND referenced_table_schema=DATABASE() LIMIT 24", (name,))
+            else:
+                cur.execute("SELECT k.column_name, c.table_name, c.column_name FROM information_schema.referential_constraints r JOIN information_schema.key_column_usage k ON r.constraint_catalog=k.constraint_catalog AND r.constraint_schema=k.constraint_schema AND r.constraint_name=k.constraint_name JOIN information_schema.key_column_usage c ON r.unique_constraint_catalog=c.constraint_catalog AND r.unique_constraint_schema=c.constraint_schema AND r.unique_constraint_name=c.constraint_name AND k.position_in_unique_constraint=c.ordinal_position WHERE k.table_schema=current_schema() AND c.table_schema=current_schema() AND k.table_name=%s LIMIT 24", (name,))
+            foreign = cur.fetchall()
+            item = {"name": name, "kind": "view" if "VIEW" in kind else "table", "columns": [[n,t,int(n in primary)] for n,t in columns], "foreign": foreign}
+            if len(json.dumps(result + [item])) > 4000:
+                break
+            result.append(item)
+        return result
+
+def studio_query(db, engine, query, database, user):
+    started = time.monotonic()
+    results = []
+    try:
+        with db.cursor() as cur:
+            cur.execute(query)
+            while True:
+                if cur.description:
+                    cols = [cell(col[0]) for col in cur.description]
+                    rows = [[cell(v) for v in row] for row in cur.fetchmany(51)]
+                    item = {"columns": cols, "rows": rows[:50], "clipped": len(rows)>50}
+                    while item["rows"] and len(json.dumps(item)) > 6000:
+                        item["rows"].pop()
+                        item["clipped"] = True
+                else:
+                    item = {"message": str(cur.statusmessage) if engine == "postgresql" else str(cur.rowcount) + " rows affected"}
+                if len(json.dumps(results + [item])) > 9000:
+                    results.append({"message": "Additional results omitted."})
+                    if engine == "mysql":
+                        while cur.nextset():
+                            pass
+                    break
+                results.append(item)
+                if engine != "mysql" or not cur.nextset():
+                    break
+    except Exception as error:
+        results.append({"message": "SQL error: " + str(error)[:700]})
+    elapsed = round((time.monotonic() - started)*1000, 2)
+    state = transaction_state(db, engine)
+    response = {"results":results, "schema":[], "elapsedMs":elapsed, "transaction":state, "schemaFresh":False}
+    if state == "idle":
+        try:
+            meta = connect(engine, database, user)
+            try:
+                response["schema"] = inspect_schema(meta, engine)
+                response["schemaFresh"] = True
+            finally:
+                meta.close()
+        except Exception:
+            pass
+    return "RISA_SQL_RESULT:" + json.dumps(response)
 
 def require_idle(db, engine):
     if engine == "postgresql":
@@ -214,8 +285,8 @@ def serve(engine):
                     elif mode == "restore":
                         db, database, user = restore(db, engine, query, database, user)
                         output = "Backup applied. Inspect the database before continuing."
-                    elif mode == "query" and isinstance(query, str) and query.strip() and len(query) <= 4000:
-                        output = execute(db, query, engine)
+                    elif mode in ("query", "studio") and isinstance(query, str) and query.strip() and len(query) <= 4000:
+                        output = studio_query(db, engine, query, database, user) if mode == "studio" else execute(db, query, engine)
                     else:
                         raise ValueError("Invalid query")
                     response = {"output": output, "ok": True}
