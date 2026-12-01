@@ -35,15 +35,9 @@ describe("SQL studio", () => {
   });
 
   it("highlights keywords without confusing quoted text or comments", () => {
-    expect(highlightSql("SELECT 'FROM', 2 -- comment").map((token) => token.kind)).toEqual([
-      "keyword",
-      "plain",
-      "string",
-      "plain",
-      "number",
-      "plain",
-      "comment",
-    ]);
+    expect(
+      highlightSql("SELECT 'FROM', 2 -- comment").map((token) => token.kind),
+    ).toEqual(["keyword", "plain", "string", "plain", "number", "plain", "comment"]);
   });
 
   it("handles structured responses and safely exports displayed cells", () => {
