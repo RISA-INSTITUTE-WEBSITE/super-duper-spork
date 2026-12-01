@@ -26,11 +26,15 @@ import { requireAdminSession } from "@/lib/risa-staff-session";
 const nativeDuration = 900_000;
 
 async function reserveSqlSlot(token: string, lease: string) {
-  const result = await requestStudentBackend(token, "/rest/v1/rpc/risa_reserve_sql_slot", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ p_lease: lease }),
-  });
+  const result = await requestStudentBackend(
+    token,
+    "/rest/v1/rpc/risa_reserve_sql_slot",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ p_lease: lease }),
+    },
+  );
   return Boolean(result?.ok && (await result.json()) === true);
 }
 
