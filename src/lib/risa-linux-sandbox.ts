@@ -155,7 +155,11 @@ export async function startSandboxSnapshot(
   if (!/^(snap_[A-Za-z0-9]{28}|vhs_[a-z0-9]{28})$/.test(snapshotId)) {
     throw new LinuxRuntimeError("Invalid runtime snapshot configuration.");
   }
-  return startIsolatedSandbox(config, { source: { type: "snapshot", snapshotId } }, timeout);
+  return startIsolatedSandbox(
+    config,
+    { source: { type: "snapshot", snapshotId } },
+    timeout,
+  );
 }
 
 async function startIsolatedSandbox(
