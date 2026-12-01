@@ -53,11 +53,16 @@ export function sqlCompletions(source: string, cursor: number, schema: SqlTable[
     return [];
   }
   const candidates = [
-    ...schema.flatMap((table) => [table.name, ...table.columns.map((column) => column[0])]),
+    ...schema.flatMap((table) => [
+      table.name,
+      ...table.columns.map((column) => column[0]),
+    ]),
     ...keywords,
   ];
   return [...new Set(candidates)]
-    .filter((word) => word.toLowerCase().startsWith(prefix.toLowerCase()) && word !== prefix)
+    .filter(
+      (word) => word.toLowerCase().startsWith(prefix.toLowerCase()) && word !== prefix,
+    )
     .slice(0, 10);
 }
 
@@ -70,11 +75,15 @@ export function completeSql(source: string, cursor: number, word: string) {
 }
 
 export function highlightSql(source: string) {
-  const pattern = /(--[^\n]*|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'|"(?:""|[^"])*"|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z_0-9]*\b)/g;
-  return source.split(pattern).filter(Boolean).map((text) => ({
-    text,
-    kind: sqlTokenKind(text),
-  }));
+  const pattern =
+    /(--[^\n]*|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'|"(?:""|[^"])*"|\b\d+(?:\.\d+)?\b|\b[A-Za-z_][A-Za-z_0-9]*\b)/g;
+  return source
+    .split(pattern)
+    .filter(Boolean)
+    .map((text) => ({
+      text,
+      kind: sqlTokenKind(text),
+    }));
 }
 
 function sqlTokenKind(text: string) {
@@ -100,7 +109,9 @@ export function resultCsv(result: SqlResult): string {
   if (!result.columns || !result.rows) {
     return "";
   }
-  return [result.columns, ...result.rows].map((row) => row.map(csvCell).join(",")).join("\r\n");
+  return [result.columns, ...result.rows]
+    .map((row) => row.map(csvCell).join(","))
+    .join("\r\n");
 }
 
 export function quoteSqlIdentifier(value: string) {
