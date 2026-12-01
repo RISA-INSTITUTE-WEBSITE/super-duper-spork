@@ -12,16 +12,17 @@ describe("SQL terminal program", () => {
     const source = "SELECT 'a; b', '🧪'; -- \"quoted\"";
     const program = buildSqlProgram(source);
     const call = program.split("\n").at(-2);
-    expect(call).toContain("_sql_json.loads(");
-    const literal = call?.slice(call.indexOf("_sql_json.loads(") + 16, -11);
-    expect(JSON.parse(JSON.parse(literal ?? ""))).toBe(source);
+    expect(call).toContain("_sql_base64.b64decode(");
+    const literal = /b64decode\("([A-Za-z0-9+/=]+)"\)/.exec(call ?? "")?.[1];
+    expect(Buffer.from(literal ?? "", "base64").toString("utf8")).toBe(source);
     expect(program).toContain("sqlite3");
     expect(program).toContain("SQLITE_ATTACH");
   });
 
   it("keeps the largest encoded source within the runtime transport limit", () => {
-    expect(buildSqlProgram("\u0001".repeat(sqlInputLimit)).length).toBeLessThanOrEqual(
-      20000,
-    );
+    const program = buildSqlProgram("x".repeat(sqlInputLimit), "restore");
+    expect(program.length).toBeGreaterThan(0);
+    expect(program.length).toBeLessThanOrEqual(20000);
+    expect(buildSqlProgram("🧪".repeat(sqlInputLimit))).toBe("");
   });
 });
