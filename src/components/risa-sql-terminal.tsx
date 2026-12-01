@@ -42,7 +42,7 @@ function SqlFiles({ source, busy, project, onRun, onSource }: FileToolsProps) {
       return;
     }
     if (file.size > 8000) {
-      setError("File exceeds this preview's size limit.");
+      setError("File exceeds the 8 KB size limit.");
       return;
     }
     try {
