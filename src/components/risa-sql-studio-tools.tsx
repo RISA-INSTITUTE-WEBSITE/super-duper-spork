@@ -59,7 +59,7 @@ export function SqlEditor({ source, schema, onChange, onRun }: EditorProps) {
               onRun();
             }
           }}
-          maxLength={2000}
+          maxLength={8000}
           rows={8}
           spellCheck={false}
           className="mt-2 w-full rounded-xl bg-slate-950 p-4 font-mono text-sm text-white"
