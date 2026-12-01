@@ -1,10 +1,11 @@
 // SQL is supplied as a quoted string, never interpolated as executable Python.
 // The existing opaque-origin worker owns the database for this studio only.
-export const sqlInputLimit = 2000;
+export const sqlInputLimit = 8000;
 
 const sqliteProgram = `import json as _sql_json
 import sqlite3 as _sql
 import time as _clock
+import base64 as _sql_base64
 import csv as _csv
 import io as _io
 
@@ -150,8 +151,8 @@ def _sql_dump(db):
     try:
         for line in db.iterdump():
             dump += line + chr(10)
-            if len(dump) > 2000 or len(_sql_json.dumps(dump)) > 3500:
-                raise ValueError('Project exceeds this preview snapshot limit.')
+            if len(dump.encode('utf-8')) > 8000 or len(_sql_json.dumps(dump)) > 12000:
+                raise ValueError('Project exceeds the 8 KB SQLite snapshot limit.')
     finally:
         db.set_authorizer(_sql_authorize)
     return dump
@@ -210,17 +211,17 @@ export function buildSqlProgram(source: string, mode: SqlMode = "query"): string
   if ((!source.trim() && mode !== "save") || source.length > sqlInputLimit) {
     return "";
   }
-  // JSON string literals are compatible with Python string quoting. Escaping
-  // non-ASCII code units additionally protects against malformed JS surrogates.
-  const literal = JSON.stringify(source).replace(
-    /[\u007f-\uffff]/g,
-    (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"),
-  );
+  // Base64 preserves Unicode without doubling JSON escaping or executing input.
+  const bytes = new TextEncoder().encode(source);
+  if (bytes.length > sqlInputLimit) {
+    return "";
+  }
+  const literal = btoa(String.fromCharCode(...bytes));
   const program =
     sqliteProgram +
-    "\n_sql_run(_risa_sql_database, _sql_json.loads(" +
+    "\n_sql_run(_risa_sql_database, _sql_base64.b64decode(" +
     JSON.stringify(literal) +
-    "), " +
+    ").decode('utf-8'), " +
     JSON.stringify(mode) +
     ")\n";
   return program.length <= 20_000 ? program : "";
