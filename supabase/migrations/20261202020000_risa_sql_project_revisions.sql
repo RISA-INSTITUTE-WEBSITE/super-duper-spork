@@ -1,7 +1,7 @@
 -- Extend native dump sizes; preserve the tighter SQLite runtime limit.
 alter table public.risa_sql_projects drop constraint risa_sql_projects_dump_check;
 alter table public.risa_sql_projects add constraint risa_sql_projects_dump_check
-check (octet_length(dump) between 1 and case when engine='sqlite' then 8000 else 64000 end);
+check (octet_length(dump) between 1 and case when engine='sqlite' then 16000 else 64000 end);
 
 -- Keep the five most recent previous revisions per named slot. The project
 -- row is locked by UPDATE, which serializes concurrent edits to the same slot.
