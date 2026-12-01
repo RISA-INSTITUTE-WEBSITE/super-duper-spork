@@ -117,7 +117,9 @@ def mysql_restore(dump):
             cur.execute("SELECT DATABASE()")
             if cur.fetchone()[0] != database:
                 raise ValueError("Backup switched database.")
-        return candidate, database, user
+        candidate.close()
+        candidate = None
+        return connect("mysql", database, user), database, user
     except Exception:
         if candidate is not None:
             candidate.close()
@@ -159,7 +161,9 @@ def pg_restore(dump):
         candidate = connect("postgresql", database, user)
         execute(candidate, dump, "postgresql")
         require_idle(candidate, "postgresql")
-        return candidate, database, user
+        candidate.close()
+        candidate = None
+        return connect("postgresql", database, user), database, user
     except Exception:
         if candidate is not None:
             candidate.close()
