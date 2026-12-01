@@ -1,0 +1,47 @@
+name: RISA SQL runtime maintenance
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  native-rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install patched distro database packages
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends postgresql mysql-server libpq-dev python3-psycopg2 python3-pymysql tmux
+          dpkg-query -W postgresql mysql-server python3-psycopg2 python3-pymysql
+      - name: Prepare fresh private practice databases
+        run: bash scripts/runtime/prepare-native-sql.sh
+      - name: Run native database regression
+        env:
+          RISA_SQL_DISPOSABLE_TEST: "1"
+        run: |
+          node --experimental-strip-types --input-type=module -e 'import { nativeSqlBroker } from "./src/lib/risa-native-sql-broker.ts"; process.stdout.write(nativeSqlBroker);' > "$HOME/.local/risa-sql/broker.py"
+          bash scripts/runtime/test-native-sql-persistence.sh
+  snapshot-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Check last verified snapshot retention
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const m=JSON.parse(fs.readFileSync("scripts/runtime/sql-runtime-manifest.json","utf8")); const remaining=Date.parse(m.verifiedExpiresAt)-Date.now(); if (!Number.isFinite(remaining) || remaining<7*86400000) { console.error("Review provider snapshot retention, refresh and test before release."); process.exit(1); } console.log("Last verified expiry: "+m.verifiedExpiresAt);'
