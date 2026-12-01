@@ -22,7 +22,7 @@ fictional in-memory practice database.
   candidate database with foreign-key validation. Failed restore preserves
   the previous database. Temporary tables and uncommitted work are not saved.
   A private cloud backup can also be saved, loaded, explicitly applied or
-  deleted. One bounded backup per administrator; local files remain supported.
+  deleted. Ten named slots per engine (30 per administrator); local files remain supported.
   The server stores dump text only, never executes it. No automatic persistence.
 - SQL-10: actual SQLite EXPLAIN QUERY PLAN. Submit one statement; inspect
   scans/index use without executing the original statement.
@@ -32,12 +32,12 @@ transactions are supported in the SQLite dialect. Statements execute in order;
 an error or output cap stops the remaining batch. Previously committed
 changes are not automatically undone. BEGIN/COMMIT/ROLLBACK span runs.
 
-Input limit: 2,000 characters and encoded transport limit; 32 statements,
+Input limit: 8,000 UTF-8 bytes and encoded transport limit; 32 statements,
 50 returned rows per result subject to output budget, 100 characters per
 cell, 64 columns, bounded page count and cooperative three-second execution
 deadline. CSV is limited to 100 records, 32 columns and the input limit.
 Schema is capped at 24 objects, 32 columns and 24 foreign-key entries per
-object subject to a metadata budget. SQL dumps are limited to 2,000 characters
+object subject to a metadata budget. SQL dumps are limited to 8,000 UTF-8 bytes
 and an encoded size cap. These controls do not constitute a hard browser-wide
 memory guarantee. Stop, Reset and reload discard unsaved data.
 
@@ -52,11 +52,18 @@ Vercel microVM sessions, shared 17-minute atomic lab lease, one vCPU, no public
 ports and deny-all egress. A fixed startup script launches the selected
 engine on a private Unix socket, using a restricted practice database role.
 No credentials or institutional data are copied into the snapshot. Each
-execution opens a new CLI connection; transactions must be in one batch.
-The existing 10-second command timeout and 24 KB output cap apply. Native
-sessions are ephemeral; SQLite project files are not native database backups.
+session uses a persistent database-driver connection via a private Unix socket.
+BEGIN, COMMIT and ROLLBACK span separate runs. The existing 10-second command
+timeout and 24 KB output cap apply. Native logical dumps are limited to 16 KB.
+Restore builds a fresh database with a separate restricted role, then switches
+the broker connection only after successful execution and a clean reconnect.
+Failed restores preserve the original connection and database. Retired generated
+databases are cleaned up best-effort; the microVM expires after 15 minutes.
+The initial seed database remains until expiry. MySQL routines/events and some
+engine-specific objects are not guaranteed to round-trip. Use fictional data only.
 
-Provisioning: install distro-signed PostgreSQL and MySQL packages in a
+Provisioning: install distro-signed PostgreSQL, MySQL, python3-psycopg2 and
+python3-pymysql packages in a
 clean preparation VM, then run scripts/runtime/prepare-native-sql.sh as
 the unprivileged sandbox user. Stop the engines cleanly and take a snapshot.
 Restore it with deny-all networking and no exposed ports, verify both
@@ -81,3 +88,17 @@ administrator RLS. Session expiry clears the client session controls.
 Unit and browser tests cover query transport, editor and native controls,
 SQLite transactions, schema, CSV, plans, backup restoration and reset. Final CI is required
 before merge.
+
+## Persistence release
+
+Migration 20261201231026 adds named engine/slot projects and copies legacy SQLite
+backups into slot one without deleting them. RLS denies anonymous, learner and
+cross-owner access. The database constrains each engine to ten slots and each
+stored dump to 16 KB; SQLite's runtime transport is limited to 8 KB.
+
+Both real engines passed isolated broker tests for separate-command transactions,
+backup/restore, failed restore preservation, removal of unrelated tables, and
+repeated restores with deny-all networking. The driver-enabled snapshot is
+configured for the feature preview; production must use that snapshot before
+merging this release. Snapshot renewal and authenticated website acceptance
+remain required. SQL dumps are not executed in Supabase.
