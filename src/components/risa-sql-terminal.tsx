@@ -311,7 +311,14 @@ export function SqlTerminal() {
           <SqlResults output={runtime.output} error={error} response={response} />
         </div>
       </div>
-      <SqlIdeTools engine="sqlite" schema={schema} source={source} response={response} onSource={setSource} busy={runtime.running} />
+      <SqlIdeTools
+        engine="sqlite"
+        schema={schema}
+        source={source}
+        response={response}
+        onSource={setSource}
+        busy={runtime.running}
+      />
       <NativeSqlPanel />
       <SqlHistory history={history} onSelect={setSource} />
       <SqlFiles
