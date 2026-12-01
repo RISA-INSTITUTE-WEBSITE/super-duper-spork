@@ -144,10 +144,16 @@ def _sql_dump(db):
     if db.in_transaction:
         raise ValueError('Commit or roll back before saving a project.')
     dump = ''
-    for line in db.iterdump():
-        dump += line + chr(10)
-        if len(dump) > 2000 or len(_sql_json.dumps(dump)) > 3500:
-            raise ValueError('Project exceeds this preview snapshot limit.')
+    # Python's trusted dump implementation uses internal PRAGMAs. No user
+    # statement is evaluated while the authorizer is temporarily disabled.
+    db.set_authorizer(None)
+    try:
+        for line in db.iterdump():
+            dump += line + chr(10)
+            if len(dump) > 2000 or len(_sql_json.dumps(dump)) > 3500:
+                raise ValueError('Project exceeds this preview snapshot limit.')
+    finally:
+        db.set_authorizer(_sql_authorize)
     return dump
 
 def _sql_run(db, source, mode):
