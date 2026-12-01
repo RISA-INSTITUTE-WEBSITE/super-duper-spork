@@ -11,18 +11,24 @@ export type SelectSpec = {
   limit: number;
 };
 
+function sqlLiteral(value: string, engine: SqlEngine) {
+  if (!value) return "''";
+  const hex = Array.from(new TextEncoder().encode(value), (n) => n.toString(16).padStart(2, "0")).join("");
+  if (engine === "mysql") return "CONVERT(0x" + hex + " USING utf8mb4)";
+  if (engine === "postgresql") return "convert_from(decode('" + hex + "','hex'),'UTF8')";
+  return "'" + value.replaceAll("'", "''") + "'";
+}
+
 export function buildSelect(spec: SelectSpec, engine: SqlEngine) {
   if (!spec.table) {
     return "";
   }
   const q = (identifier: string) => quoteSqlIdentifier(identifier, engine);
   const column = spec.column ? q(spec.column) : "*";
-  const literal = engine === "mysql"
-    ? "CONVERT(0x" + Array.from(new TextEncoder().encode(spec.value), (n) => n.toString(16).padStart(2, "0")).join("") + " USING utf8mb4)"
-    : "'" + spec.value.replaceAll("'", "''") + "'";
+  const literal = sqlLiteral(spec.value, engine);
   const clauses = ["SELECT " + column, "FROM " + q(spec.table)];
   if (spec.filter) {
-    clauses.push("WHERE " + q(spec.filter) + " = " + (spec.value ? literal : "''"));
+    clauses.push("WHERE " + q(spec.filter) + " = " + literal);
   }
   if (spec.order) {
     clauses.push("ORDER BY " + q(spec.order) + (spec.descending ? " DESC" : " ASC"));
@@ -67,7 +73,7 @@ export function checkScalar(results: SqlResult[], expected: string) {
     return false;
   }
   const result = results[0];
-  return result.columns?.length === 1 && result.rows?.length === 1 && result.rows[0][0] === expected;
+  return Boolean(result.columns?.length === 1 && result.rows?.length === 1 && result.rows[0][0] === expected);
 }
 
 export function migrationScript(id: string, source: string, direction: "up" | "down", engine: SqlEngine) {
