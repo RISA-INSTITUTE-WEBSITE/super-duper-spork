@@ -3,6 +3,8 @@
 export const nativeSqlBroker = `import json
 import os
 import socket
+import subprocess
+import base64
 import sys
 from pathlib import Path
 
@@ -55,6 +57,53 @@ def execute(db, query, engine):
                 break
     return chr(10).join(lines)[:limit]
 
+def require_idle(db, engine):
+    if engine == "postgresql":
+        if db.get_transaction_status() != 0:
+            raise ValueError("Commit or roll back before saving or restoring.")
+    elif db.server_status & 1:
+        raise ValueError("Commit or roll back before saving or restoring.")
+
+def backup(db, engine):
+    require_idle(db, engine)
+    if engine == "postgresql":
+        args = ["pg_dump", "-h", str(root / "pg"), "-U", "risa", "-d", "practice",
+                "--inserts", "--no-owner", "--no-privileges", "--clean", "--if-exists",
+                "--schema=public"]
+    else:
+        args = ["mysqldump", "--no-defaults", "--protocol=SOCKET",
+                "--socket=" + str(root / "mysql/mysql.sock"), "-u", "risa",
+                "--no-tablespaces", "--skip-lock-tables", "--single-transaction",
+                "--set-gtid-purged=OFF", "--skip-comments", "practice"]
+    output = subprocess.run(args, capture_output=True, timeout=5, check=True).stdout.decode("utf-8")
+    if engine == "postgresql":
+        output = chr(10).join(line for line in output.splitlines()
+                              if not line.startswith(("\\restrict ", "\\unrestrict ")))
+    raw = output.encode("utf-8")
+    if len(raw) > 16000:
+        raise ValueError("Native backup exceeds the 16 KB project limit.")
+    return "RISA_NATIVE_DUMP:" + base64.b64encode(raw).decode("ascii")
+
+def restore(db, engine, dump):
+    require_idle(db, engine)
+    if not isinstance(dump, str) or not dump.strip() or len(dump.encode("utf-8")) > 16000:
+        raise ValueError("Invalid or oversized project.")
+    # The database protocol interprets SQL only, never CLI meta-commands.
+    candidate = connect(engine)
+    try:
+        if engine == "postgresql":
+            candidate.autocommit = False
+        execute(candidate, dump, engine)
+        if engine == "postgresql":
+            candidate.commit()
+    except Exception:
+        if engine == "postgresql":
+            candidate.rollback()
+        raise
+    finally:
+        candidate.close()
+    return "Backup applied. Inspect the database before continuing."
+
 def recv_request(conn):
     with conn.makefile("rb") as reader:
         return json.loads(reader.readline(70000))
@@ -74,9 +123,16 @@ def serve(engine):
                 try:
                     request = recv_request(conn)
                     query = request.get("query")
-                    if not isinstance(query, str) or not query.strip() or len(query) > 4000:
+                    mode = request.get("mode")
+                    if mode == "backup":
+                        output = backup(db, engine)
+                    elif mode == "restore":
+                        output = restore(db, engine, query)
+                    elif mode == "query" and isinstance(query, str) and query.strip() and len(query) <= 4000:
+                        output = execute(db, query, engine)
+                    else:
                         raise ValueError("Invalid query")
-                    response = {"output": execute(db, query, engine), "ok": True}
+                    response = {"output": output, "ok": True}
                 except Exception as error:
                     response = {"output": "SQL error: " + str(error)[:1000], "ok": False}
                 try:
@@ -84,11 +140,11 @@ def serve(engine):
                 except OSError:
                     pass
 
-def client(query):
+def client(mode, query):
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
         conn.settimeout(8)
         conn.connect(sock_path)
-        conn.sendall((json.dumps({"query": query}) + chr(10)).encode())
+        conn.sendall((json.dumps({"mode": mode, "query": query}) + chr(10)).encode())
         response = recv_request(conn)
         print(response["output"])
         return 0 if response["ok"] else 1
@@ -97,7 +153,7 @@ if __name__ == "__main__":
     if sys.argv[1] == "serve":
         serve(sys.argv[2])
     else:
-        sys.exit(client(sys.argv[2]))
+        sys.exit(client(sys.argv[1], sys.argv[2]))
 `;
 
 export function brokerStartup(engine: "postgresql" | "mysql"): string[] {
