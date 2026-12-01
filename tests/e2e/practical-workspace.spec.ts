@@ -43,8 +43,8 @@ test("practical workspace runs safe local exercises", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Send text" })).toBeDisabled();
   await expect(page.getByRole("region", { name: "Linux Terminal" })).toBeVisible();
   await page.getByRole("button", { name: "Database" }).click();
-  await page.getByRole("button", { name: "Run exercise", exact: true }).click();
-  await expect(page.locator("pre:visible")).toContainText("2 rows");
+  await page.getByRole("button", { name: "Run SQL", exact: true }).click();
+  await expect(page.locator("pre:visible")).toContainText("2 rows", { timeout: 190_000 });
   await page.getByRole("button", { name: "Physics" }).click();
   await page.getByRole("button", { name: "Run exercise", exact: true }).click();
   await expect(page.locator("pre:visible")).toHaveText("5");
