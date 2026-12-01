@@ -20,6 +20,8 @@ describe("SQL terminal program", () => {
   });
 
   it("keeps the largest encoded source within the runtime transport limit", () => {
-    expect(buildSqlProgram("\u0001".repeat(sqlInputLimit)).length).toBeLessThanOrEqual(20000);
+    expect(buildSqlProgram("\u0001".repeat(sqlInputLimit)).length).toBeLessThanOrEqual(
+      20000,
+    );
   });
 });
