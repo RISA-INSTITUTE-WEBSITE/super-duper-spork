@@ -32,7 +32,7 @@ export function nativeSqlArguments(engine: NativeSqlEngine, query: string): stri
     throw new LinuxRuntimeError("Enter SQL only (no client meta-commands).");
   }
   return [
-    'exec /usr/bin/python3 "$HOME/.local/risa-sql/broker.py" query "$1"',
+    'exec /usr/bin/python3 "$HOME/.local/risa-sql/broker.py" studio "$1"',
     "risa-native-sql",
     query,
   ];
