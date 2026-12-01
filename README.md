@@ -1,73 +1,182 @@
-# RISA Institute of Applied Sciences — Website
+# RISA Institute of Applied Sciences
 
-This repository is designated for development code for the RISA Institute of
-Applied Sciences website.
+RISA is an evolving academic platform for applied science and technology
+education. This repository contains the institute's public website, learning
+management, academic administration, assessment infrastructure and practical
+computing environments.
 
-## Project status
+**Status (1 December 2026):** Active development with implemented academic
+workflows and a hosted deployment. Institutional launch readiness, formal
+academic policies and live-account acceptance remain separate from code
+completion. Proposed pathways are not confirmed qualifications or claims of
+accreditation.
 
-**Foundation scaffold — not production-ready.** The current website offers
-a public homepage, proposed learning pathways, About and Contact pages.
-The proposed pathways are examples only and are **not confirmed courses**.
-The student registration and sign-in screens are implemented but disabled
-until a dedicated RISA authentication backend is connected and approved.
-There is no live enrollment, educator portal or administration dashboard yet.
-See [student account setup](docs/student-accounts.md) before activation.
+[Website](https://super-duper-spork-iota.vercel.app) ·
+[Quality gates](docs/quality/QUALITY-GATES.md) ·
+[Testing guide](docs/quality/TESTING-GUIDE.md)
+
+## Platform capabilities
+
+The following features are integrated into the main branch as of this revision.
+Availability depends on user roles, enrolment, publication status and deployment
+configuration.
+
+- **Public website:** institute information, course and module catalogue,
+  proposed Applied Physics pathways, updates and contact information.
+- **Student services:** Supabase email/password authentication, enrolment
+  workflows, private learning content and released academic results.
+- **Academic administration:** role-protected administration centre, curriculum
+  and content management, lecturer assignments and atomic enrolment review.
+- **Study Notes Studio:** module/topic selection, Markdown and LaTeX authoring,
+  previews, draft and publication workflows, and image uploads.
+- **Assessment management:** module assessment plans, staff-only question bank,
+  immutable published questions, text submissions, timed attempts, objective
+  marking rules, manual rubrics and weighted provisional results.
+- **Academic results:** lecturer gradebook, cohort analytics, independent
+  moderation, explicit result release, and reassessment request and scheduling.
+- **Practical computing:** Python Studio and administrator-only isolated Linux
+  and PowerShell labs, including native shell interaction, script editing and
+  PowerShell debugging, project backup and Git workflows.
+- **Operational controls:** atomic lab reservations, bounded runtime responses,
+  selected database audit triggers and a public liveness endpoint.
+
+## Assessment development
+
+The RISA assessment and academic management milestones currently include:
+
+- [RAAMS-01–05](docs/quality/RAAMS-01-05.md): assessment plans, question bank
+  and submission foundation.
+- [RAAMS-06–10](docs/quality/RAAMS-06-10.md): timing, objective and rubric
+  marking, text-based practical evidence and weighted calculations.
+- [RAAMS-11–15](docs/quality/RAAMS-11-15.md): gradebook, moderation, released
+  results and reassessment scheduling.
+
+Code/practical assessment answers are captured as text; they are not executed
+by the marking system. Reassessment execution and grade substitution, formal
+grading policies, academic credits and qualification certification remain
+future work. No pass threshold is assumed.
+
+### Pending integration
+
+At the date of this revision, these pull requests are open and their reported
+GitHub workflow and Vercel checks have passed:
+
+- [PR #123](https://github.com/RISA-INSTITUTE-WEBSITE/super-duper-spork/pull/123):
+  RAAMS-16–19, private printable academic records, independently approved
+  appeal amendments and submission integrity receipts. These records are not
+  certified transcripts; receipts are not proof of authorship.
+- [PR #124](https://github.com/RISA-INSTITUTE-WEBSITE/super-duper-spork/pull/124):
+  terminal usability, output search, export, adaptive polling and mobile input.
+
+PR #123 reports that its additive database migration has been applied. Follow
+its release instructions: do not create new assessments until the compatible
+submission UI is deployed. Existing assessments retain compatibility.
 
 ## Technology
 
-Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, ESLint,
-Vitest, Playwright, and GitHub Actions. Node.js 22 is required for the development setup.
+- **Frontend and server:** Next.js 16 (App Router), React 19, TypeScript and
+  Tailwind CSS 4.
+- **Content:** Markdown, KaTeX and LaTeX rendering.
+- **Backend:** dedicated Supabase project using Auth, PostgreSQL, row-level
+  security, authorized database RPCs and storage.
+- **Hosting and labs:** Vercel and isolated Vercel Sandbox environments.
+- **Engineering:** ESLint, Prettier, Vitest, Playwright, GitHub Actions and
+  separate Python quality workflows.
 
-## Quick start
+## Local development
+
+Use Node.js 22 (at least 22.12.0), npm and Git.
 
 ```bash
+git clone https://github.com/RISA-INSTITUTE-WEBSITE/super-duper-spork.git
+cd super-duper-spork
 npm ci
 npm run dev
 ```
 
-Visit http://localhost:3000 to see the website.
+Open http://localhost:3000.
 
-## Quality checks
+Public routes and local fixtures do not replace authenticated integration
+testing. For configured account functionality, follow the
+[student account activation guide](docs/student-accounts.md) and
+[Vercel deployment guide](docs/deployment/VERCEL.md). Use authorized development
+credentials and keep environment secrets out of Git. Do not use live student
+records for local tests.
+
+## Quality and testing
 
 ```bash
 npm run check
-npm run build
+npm exec playwright install chromium
+npm run test:e2e
 ```
 
-Automated checks run via
-[Website CI](.github/workflows/website-ci.yml). Existing Python CI remains
-separate in [ci.yml](.github/workflows/ci.yml).
+The check script runs formatting, lint, type checking, unit coverage and the
+production build. See the testing guide for database, HTTP and security tests
+and their prerequisites.
 
-## Vercel deployment preparation
+GitHub Actions enforces workflow validation, code quality, security scanning,
+dependency and licence review, unit coverage, build and applicable integration,
+browser and extended runtime checks. Coverage floors apply to the configured
+scope, not the entire application. A skipped conditional check is not evidence
+of successful verification.
 
-See [Vercel import settings, preview precautions and launch verification](docs/deployment/VERCEL.md). This is a standard Next.js application at the repository root; it does not need a custom `vercel.json` file. Deployments require a connected RISA-owned Vercel account and an intentional decision to publish or protect the resulting URL.
+- [Website CI](.github/workflows/website-ci.yml)
+- [Python CI](.github/workflows/ci.yml)
+- [CI recovery and dependency audit](docs/quality/CI-RECOVERY-2026-11-29.md)
+- [Database integrity and security](docs/quality/INTEGRITY-SECURITY-006-010.md)
+- [Runtime operations and recovery](docs/quality/RUNTIME-OPERATIONS-011-015.md)
 
-## Testing and milestone records
+Tests are organised in `tests/unit/`, `tests/e2e/`, `tests/integration/`
+and `tests/security/`. Keep root configuration files in their conventional
+locations and workflows under `.github/workflows/`.
 
-- [Testing guide and per-check file references](docs/quality/TESTING-GUIDE.md)
-- [Strict quality and merge policy](docs/quality/QUALITY-GATES.md)
-- [17 November 2026 milestone traceability checklist](docs/milestones/2026-11-17-development-quality-traceability.md)
-- [GitHub branch-protection blocker](https://github.com/RISA-INSTITUTE-WEBSITE/super-duper-spork/issues/2)
-- [Dependency-license review blocker](https://github.com/RISA-INSTITUTE-WEBSITE/super-duper-spork/issues/3)
-- [Unpatched picomatch dependency vulnerability](https://github.com/RISA-INSTITUTE-WEBSITE/super-duper-spork/issues/4)
-- [18 November remediation evidence](docs/quality/REMEDIATION-2026-11-18.md)
+## Security and release readiness
 
-Tests are grouped in `tests/unit/`, `tests/e2e/`, `tests/integration/`,
-and `tests/security/`. Keep Next.js and tooling configuration files at the
-repository root because their tools discover those conventional paths.
+Academic data is protected by role and ownership checks, row-level security
+and restricted mutation interfaces. Selected administrative mutations are
+audited. Lab environments retain administrator authorization, network denial
+and bounded session and command execution; they are not general-purpose
+learner-accessible production servers.
 
-## Work together
+Before a broader release:
 
-Contribute through feature branches and pull requests; do not commit directly
-to `main`. Read the [development guide](docs/DEVELOPMENT.md) for the
-folder structure, planned next steps, and guidelines.
+- Confirm branch protection and independent review requirements; see
+  [issue #2](https://github.com/RISA-INSTITUTE-WEBSITE/super-duper-spork/issues/2).
+- Resolve outstanding licence and dependency evidence, including the advisory
+  discrepancy documented in the CI recovery report. A clean audit alone does
+  not establish that a vulnerable dependency has been patched.
+- Test email ownership verification, account recovery, administrator MFA and
+  other Auth hardening before enforcing new settings.
+- Backfill missing early base migrations and verify full schema reproducibility.
+  Existing isolated PostgreSQL tests use a representative schema.
+- Verify live role-based workflows, production backup retention, encrypted
+  storage backups, recovery exercises, runtime capacity and monitoring.
+  Synthetic restore tests do not establish production recovery objectives.
+- Obtain approved academic policies and verify assessment, appeal, progression
+  and qualification rules before making institutional claims.
 
-**Current release risks:** Website foundation PR #1 has already been merged into
-`main`. The dependency vulnerability audit is blocking at high severity, and the
-licence audit enforces the documented exact package/version approvals.
-Review current CI evidence and unresolved advisory discrepancies before release. Branch protection is not
-enabled on `main`. Do not treat CI success or a preview URL as sign-off for
-an unrestricted production launch; see the deployment checklist.
+Follow the [deployment guide](docs/deployment/VERCEL.md) and apply compatible
+database migrations in the order specified by each release. Green CI or a
+successful preview is not unrestricted launch approval.
 
-The initial team feature requests live in
-[`RISA-Institution-website/.github/team_requirements.md`](https://github.com/RISA-INSTITUTE-WEBSITE/RISA-Institution-website/blob/main/.github/team_requirements.md).
+## Proposed development priorities
+
+1. Complete reassessment execution and configurable grading policy.
+2. Add academic credit, progression and qualification completion tracking.
+3. Develop verifiable academic records and pre-assessment moderation.
+4. Improve scheduling, notifications and institutional reporting.
+5. Strengthen identity security, accessibility, performance and recovery.
+
+These priorities are proposals, not approved policies or implemented features.
+
+## Contributing
+
+Create a feature branch from current `main`, keep changes focused, add
+regression tests, and open a pull request. Do not bypass failed quality gates
+or commit credentials or student information. Follow the
+[development guide](docs/DEVELOPMENT.md) for historical setup and conventions;
+its initial scaffold status is superseded by this README.
+
+Original team requirements are recorded in the
+[RISA requirements repository](https://github.com/RISA-INSTITUTE-WEBSITE/RISA-Institution-website/blob/main/.github/team_requirements.md).
