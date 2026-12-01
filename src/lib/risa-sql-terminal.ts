@@ -78,8 +78,8 @@ def _sql_schema(db):
     result = []
     tables = db.execute("SELECT name, type FROM sqlite_schema WHERE type IN ('table','view') AND name NOT LIKE 'sqlite_%' ORDER BY name LIMIT 24").fetchall()
     for name, kind in tables:
-        columns = db.execute('SELECT name, type, pk FROM pragma_table_info(?) LIMIT 32', (name,)).fetchall()
-        foreign = db.execute('SELECT "from", "table", "to" FROM pragma_foreign_key_list(?) LIMIT 24', (name,)).fetchall()
+        columns = [(row[1], row[2], row[5]) for row in db.execute('PRAGMA table_info(' + _sql_identifier(name) + ')').fetchmany(32)]
+        foreign = [(row[3], row[2], row[4]) for row in db.execute('PRAGMA foreign_key_list(' + _sql_identifier(name) + ')').fetchmany(24)]
         item = {'name': name, 'kind': kind, 'columns': columns, 'foreign': foreign}
         if len(_sql_json.dumps(result + [item])) > 4000:
             break
@@ -127,6 +127,7 @@ def _sql_restore(db, text):
     except BaseException:
         candidate.close()
         raise
+    db.set_progress_handler(None, 0)
     db.close()
     return candidate
 
