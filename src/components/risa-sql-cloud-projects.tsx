@@ -228,7 +228,16 @@ export function SqlCloudProjects({
           setLoaded("");
         }}
       />
-      <SqlRevisionHistory key={engine + slot} engine={engine} slot={slot} disabled={disabled} onLoad={(dump, title) => {setLoaded(dump); setName(title);}} />
+      <SqlRevisionHistory
+        key={engine + slot}
+        engine={engine}
+        slot={slot}
+        disabled={disabled}
+        onLoad={(dump, title) => {
+          setLoaded(dump);
+          setName(title);
+        }}
+      />
       <p role="status" className="text-xs text-slate-700">
         {pending ? "Working…" : message}
       </p>
