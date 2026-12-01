@@ -97,7 +97,12 @@ function ProjectButtons({
       >
         Save to cloud
       </button>
-      <button type="button" className={sqlButton} disabled={disabled} onClick={() => onAction("load")}>
+      <button
+        type="button"
+        className={sqlButton}
+        disabled={disabled}
+        onClick={() => onAction("load")}
+      >
         Load cloud backup
       </button>
       <button
@@ -200,8 +205,8 @@ export function SqlCloudProjects({
     <div className="mt-3 space-y-2 border-t border-slate-200 pt-3">
       <h4 className="text-sm font-bold">Private cloud projects</h4>
       <p className="text-xs text-slate-600">
-        Ten named slots per database engine. Prepare a backup first, then save.
-        Never store real student data or credentials here.
+        Ten named slots per database engine. Prepare a backup first, then save. Never
+        store real student data or credentials here.
       </p>
       <ProjectSelector
         slot={slot}
