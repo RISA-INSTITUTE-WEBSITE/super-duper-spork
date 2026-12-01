@@ -102,3 +102,44 @@ repeated restores with deny-all networking. The driver-enabled snapshot is
 configured for the feature preview; production must use that snapshot before
 merging this release. Snapshot renewal and authenticated website acceptance
 remain required. SQL dumps are not executed in Supabase.
+
+## SQL-13–24: database development workspace
+
+The native engines share the SQLite editor, result tables and schema explorer.
+Native structured query responses expose bounded metadata, result rows, query
+duration and transaction state. Metadata is refreshed while the connection is
+idle; during transactions it may show the last known catalog. PostgreSQL
+catalog browsing currently covers the default schema; native result batching
+on PostgreSQL exposes the final driver result set.
+
+The database tools generate a bounded SELECT (one optional equality filter,
+one sort key, projection and limit), suggested single-column foreign-key joins,
+and CREATE TABLE statements. The ER diagram is a bounded relationship view
+(first 12 objects) plus table designer, not a freeform model-editing canvas.
+Generated SQL is placed in the editor for explicit review and execution.
+Selection execution, transaction controls, engine timing, query plans and
+scalar assertions help debug individual statements; there is no stored
+procedure breakpoint debugger. Migration scripts include a practice ledger;
+review both up and down scripts, and account for MySQL implicit DDL commits.
+They do not provide an automatic production migration system.
+
+Named project revision history retains the last five overwritten versions per
+slot, with owner-only read access and no direct revision writes. Deleting the
+project cascades to its revisions. Script checkpoints are in-session and
+exportable as JSON. Native dump storage increases to 64,000 UTF-8 bytes via
+gzip with a 17,000-byte compressed transport cap; incompressible projects may
+hit the cap earlier. SQLite remains limited to 8,000 UTF-8 bytes. New migration
+20261202020000 is staged for integration and has not been applied to production.
+
+A weekly scheduled workflow rehearses freshly patched distro runtimes and
+checks the last verified snapshot expiration in the committed manifest. It
+does not automatically replace the live provider snapshot. Review the current
+provider expiry (which may extend on use), update the manifest, build and test
+a replacement, then configure the correct deployment environment. Scheduled
+workflow execution begins only after merge; provider-specific automated
+snapshot rotation still requires a deliberately configured identity.
+
+All development tools continue to run against disposable practice databases.
+No institutional database credentials are exposed. Authenticated website
+acceptance, final CI, and production migration/snapshot configuration are
+release prerequisites.
