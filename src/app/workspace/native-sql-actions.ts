@@ -8,6 +8,7 @@ import { requestStudentBackend } from "@/lib/student-auth-api";
 import {
   LinuxRuntimeError,
   sandboxConfig,
+  runSandboxBash,
   signLinuxSession,
   startSandboxSnapshot,
   stopLinux,
@@ -125,6 +126,46 @@ export async function endNativeSql(engine: NativeSqlEngine, session: string) {
       await releaseLabSlot(ctx.token, ctx.details.lease);
     }
     return { stopped: true };
+  } catch (error) {
+    return errorMessage(error);
+  }
+}
+
+export async function transferNativeSql(
+  engine: NativeSqlEngine,
+  session: string,
+  mode: "backup" | "restore",
+  dump = "",
+) {
+  const ctx = await sessionContext(engine, session);
+  if (!ctx || (mode !== "backup" && mode !== "restore")) {
+    return { error: "Invalid or expired database session." };
+  }
+  if (typeof dump !== "string" || Buffer.byteLength(dump, "utf8") > 16000) {
+    return { error: "Project exceeds the 16 KB limit." };
+  }
+  try {
+    const result = await runSandboxBash(ctx.config, ctx.details.id, [
+      'exec /usr/bin/python3 "$HOME/.local/risa-sql/broker.py" "$1" "$2"',
+      "risa-project",
+      mode,
+      dump,
+    ]);
+    if (result.exitCode !== 0) {
+      return { error: result.output || "Database project operation failed." };
+    }
+    if (mode === "restore") {
+      return { restored: true, output: result.output };
+    }
+    const prefix = "RISA_NATIVE_DUMP:";
+    const value = result.output.trim();
+    if (!value.startsWith(prefix) || !/^[A-Za-z0-9+/]+={0,2}$/.test(value.slice(prefix.length))) {
+      return { error: "Invalid or truncated database backup." };
+    }
+    const bytes = Buffer.from(value.slice(prefix.length), "base64");
+    return bytes.length <= 16000
+      ? { dump: bytes.toString("utf8") }
+      : { error: "Project exceeds the 16 KB limit." };
   } catch (error) {
     return errorMessage(error);
   }
