@@ -134,7 +134,10 @@ export async function endNativeSql(engine: NativeSqlEngine, session: string) {
 function decodeNativeBackup(output: string) {
   const prefix = "RISA_NATIVE_DUMP:";
   const value = output.trim();
-  if (!value.startsWith(prefix) || !/^[A-Za-z0-9+/]+={0,2}$/.test(value.slice(prefix.length))) {
+  if (
+    !value.startsWith(prefix) ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(value.slice(prefix.length))
+  ) {
     return { error: "Invalid or truncated database backup." };
   }
   const bytes = Buffer.from(value.slice(prefix.length), "base64");
@@ -143,11 +146,22 @@ function decodeNativeBackup(output: string) {
     : { error: "Project exceeds the 16 KB limit." };
 }
 
-type NativeTransferResult = { error?: string; ended?: boolean; dump?: string; restored?: boolean; output?: string };
+type NativeTransferResult = {
+  error?: string;
+  ended?: boolean;
+  dump?: string;
+  restored?: boolean;
+  output?: string;
+};
 
 function validTransfer(request: { mode: "backup" | "restore"; dump?: string }) {
-  return request && (request.mode === "backup" || request.mode === "restore") &&
-    (request.dump === undefined || (typeof request.dump === "string" && Buffer.byteLength(request.dump, "utf8") <= 16000));
+  return (
+    request &&
+    (request.mode === "backup" || request.mode === "restore") &&
+    (request.dump === undefined ||
+      (typeof request.dump === "string" &&
+        Buffer.byteLength(request.dump, "utf8") <= 16000))
+  );
 }
 
 export async function transferNativeSql(
