@@ -53,5 +53,7 @@ export async function deleteSqlProject() {
     "/rest/v1/risa_sql_project_backups?owner_id=eq." + encodeURIComponent(identity.id),
     { method: "DELETE" },
   );
-  return response?.ok ? { deleted: true } : { error: "Cloud backup could not be deleted." };
+  return response?.ok
+    ? { deleted: true }
+    : { error: "Cloud backup could not be deleted." };
 }
