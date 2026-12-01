@@ -21,6 +21,10 @@ function validDump(dump: unknown): dump is string {
   );
 }
 
+function validProjectName(name: unknown): name is string {
+  return typeof name === "string" && name.trim().length > 0 && name.length <= 80;
+}
+
 function projectFilter(owner: string, engine: Engine, slot?: number) {
   return (
     "/rest/v1/risa_sql_projects?owner_id=eq." +
@@ -67,7 +71,7 @@ export async function saveNamedSqlProject(
   if (!validEngine(engine) || !validSlot(slot) || !validDump(dump)) {
     return { error: "Invalid or oversized SQL project." };
   }
-  if (typeof name !== "string" || !name.trim() || name.length > 80) {
+  if (!validProjectName(name)) {
     return { error: "Enter a project name (1–80 characters)." };
   }
   const response = await requestStudentBackend(
