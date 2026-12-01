@@ -18,6 +18,116 @@ type Props = {
   onRestore: (dump: string) => void;
 };
 
+type ProjectMetadata = { slot: number; name: string };
+type Action = "save" | "load" | "delete" | "list";
+
+function ProjectSelector({
+  slot,
+  name,
+  projects,
+  disabled,
+  onSlot,
+  onName,
+  onRefresh,
+}: {
+  slot: number;
+  name: string;
+  projects: ProjectMetadata[];
+  disabled: boolean;
+  onSlot: (slot: number) => void;
+  onName: (name: string) => void;
+  onRefresh: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <label className="text-sm">
+        Project slot
+        <select
+          value={slot}
+          disabled={disabled}
+          onChange={(event) => onSlot(Number(event.target.value))}
+          className="ml-2 rounded border border-slate-300 p-2"
+        >
+          {Array.from({ length: 10 }, (_, index) => index + 1).map((item) => (
+            <option key={item} value={item}>
+              {item}: {projects.find((entry) => entry.slot === item)?.name ?? "Slot"}
+            </option>
+          ))}
+        </select>
+      </label>
+      <input
+        aria-label="Project name"
+        value={name}
+        maxLength={80}
+        disabled={disabled}
+        onChange={(event) => onName(event.target.value)}
+        className="rounded border border-slate-300 px-2 text-sm"
+      />
+      <button type="button" className={sqlButton} disabled={disabled} onClick={onRefresh}>
+        Refresh projects
+      </button>
+    </div>
+  );
+}
+
+function ProjectButtons({
+  disabled,
+  saveEnabled,
+  restoreEnabled,
+  onAction,
+  onApply,
+}: {
+  disabled: boolean;
+  saveEnabled: boolean;
+  restoreEnabled: boolean;
+  onAction: (action: Action) => void;
+  onApply: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <button
+        type="button"
+        className={sqlButton}
+        disabled={!saveEnabled}
+        onClick={() => {
+          if (window.confirm("Save to this slot, replacing any existing backup?")) {
+            onAction("save");
+          }
+        }}
+      >
+        Save to cloud
+      </button>
+      <button type="button" className={sqlButton} disabled={disabled} onClick={() => onAction("load")}>
+        Load cloud backup
+      </button>
+      <button
+        type="button"
+        className={sqlButton}
+        disabled={!restoreEnabled}
+        onClick={() => {
+          if (window.confirm("Apply this backup? Existing objects may be replaced.")) {
+            onApply();
+          }
+        }}
+      >
+        Apply loaded backup
+      </button>
+      <button
+        type="button"
+        className={sqlButton}
+        disabled={disabled}
+        onClick={() => {
+          if (window.confirm("Delete the selected cloud backup?")) {
+            onAction("delete");
+          }
+        }}
+      >
+        Delete cloud backup
+      </button>
+    </div>
+  );
+}
+
 export function SqlCloudProjects({
   project,
   busy,
@@ -30,49 +140,60 @@ export function SqlCloudProjects({
   const [slot, setSlot] = useState(1);
   const [name, setName] = useState("My project");
   const [loaded, setLoaded] = useState("");
-  const [projects, setProjects] = useState<{ slot: number; name: string }[]>([]);
+  const [projects, setProjects] = useState<ProjectMetadata[]>([]);
+  const disabled = busy || pending;
 
   async function refresh() {
     const result = await listNamedSqlProjects(engine);
-    if ("projects" in result && result.projects) {
+    if (result.projects) {
       setProjects(result.projects);
     } else {
       setMessage(result.error ?? "Project list unavailable.");
     }
   }
 
-  async function perform(action: "save" | "load" | "delete" | "list") {
+  async function save() {
+    const result = await saveNamedSqlProject(engine, slot, { name, dump: project ?? "" });
+    setLoaded("");
+    setMessage(result.error ?? "Cloud backup saved.");
+    await refresh();
+  }
+
+  async function load() {
+    const result = await loadNamedSqlProject(engine, slot);
+    if (result.dump && result.name) {
+      setLoaded(result.dump);
+      setName(result.name);
+      setMessage("Backup loaded. Apply it when the database is ready.");
+    } else {
+      setLoaded("");
+      setMessage(result.error ?? "Cloud backup unavailable.");
+    }
+  }
+
+  async function remove() {
+    const result = await deleteNamedSqlProject(engine, slot);
+    setLoaded("");
+    setMessage(result.error ?? "Cloud backup deleted.");
+    await refresh();
+  }
+
+  async function perform(action: Action) {
     setPending(true);
     setMessage("");
     try {
-      if (action === "save") {
-        const result = await saveNamedSqlProject(engine, slot, name, project ?? "");
-        setLoaded("");
-        setMessage(result.error ?? "Cloud backup saved.");
-        await refresh();
-      } else if (action === "load") {
-        const result = await loadNamedSqlProject(engine, slot);
-        if ("dump" in result && result.dump) {
-          setLoaded(result.dump);
-          setName(result.name);
-          setMessage("Backup loaded. Apply it when the database is ready.");
-        } else {
-          setLoaded("");
-          setMessage(result.error ?? "Cloud backup unavailable.");
-        }
-      } else if (action === "delete") {
-        const result = await deleteNamedSqlProject(engine, slot);
-        setLoaded("");
-        setMessage(result.error ?? "Cloud backup deleted.");
-        await refresh();
-      } else {
-        await refresh();
-      }
+      await { save, load, delete: remove, list: refresh }[action]();
     } catch {
       setMessage("Cloud backup request failed.");
     } finally {
       setPending(false);
     }
+  }
+
+  function selectSlot(next: number) {
+    setSlot(next);
+    setLoaded("");
+    setName(projects.find((item) => item.slot === next)?.name ?? "My project");
   }
 
   return (
@@ -82,91 +203,25 @@ export function SqlCloudProjects({
         Ten named slots per database engine. Prepare a backup first, then save.
         Never store real student data or credentials here.
       </p>
-      <div className="flex flex-wrap gap-2">
-        <label className="text-sm">
-          Project slot
-          <select
-            value={slot}
-            disabled={busy || pending}
-            onChange={(event) => {
-              const next = Number(event.target.value);
-              setSlot(next);
-              setLoaded("");
-              setName(projects.find((item) => item.slot === next)?.name ?? "My project");
-            }}
-            className="ml-2 rounded border border-slate-300 p-2"
-          >
-            {Array.from({ length: 10 }, (_, index) => index + 1).map((item) => (
-              <option key={item} value={item}>
-                {item}: {projects.find((entry) => entry.slot === item)?.name ?? "Slot"}
-              </option>
-            ))}
-          </select>
-        </label>
-        <input
-          aria-label="Project name"
-          value={name}
-          maxLength={80}
-          disabled={busy || pending}
-          onChange={(event) => setName(event.target.value)}
-          className="rounded border border-slate-300 px-2 text-sm"
-        />
-        <button
-          type="button"
-          className={sqlButton}
-          disabled={busy || pending}
-          onClick={() => void perform("list")}
-        >
-          Refresh projects
-        </button>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={sqlButton}
-          disabled={busy || pending || !project || !name.trim()}
-          onClick={() => {
-            if (window.confirm("Save to this slot, replacing any existing backup?")) {
-              void perform("save");
-            }
-          }}
-        >
-          Save to cloud
-        </button>
-        <button
-          type="button"
-          className={sqlButton}
-          disabled={busy || pending}
-          onClick={() => void perform("load")}
-        >
-          Load cloud backup
-        </button>
-        <button
-          type="button"
-          className={sqlButton}
-          disabled={busy || pending || !loaded || !canRestore}
-          onClick={() => {
-            if (window.confirm("Apply this backup? Existing objects may be replaced.")) {
-              onRestore(loaded);
-              setLoaded("");
-            }
-          }}
-        >
-          Apply loaded backup
-        </button>
-        <button
-          type="button"
-          className={sqlButton}
-          disabled={busy || pending}
-          onClick={() => {
-            if (window.confirm("Delete the selected cloud backup?")) {
-              void perform("delete");
-            }
-          }}
-        >
-          Delete cloud backup
-        </button>
-      </div>
+      <ProjectSelector
+        slot={slot}
+        name={name}
+        projects={projects}
+        disabled={disabled}
+        onSlot={selectSlot}
+        onName={setName}
+        onRefresh={() => void perform("list")}
+      />
+      <ProjectButtons
+        disabled={disabled}
+        saveEnabled={!disabled && Boolean(project) && Boolean(name.trim())}
+        restoreEnabled={!disabled && Boolean(loaded) && canRestore}
+        onAction={(action) => void perform(action)}
+        onApply={() => {
+          onRestore(loaded);
+          setLoaded("");
+        }}
+      />
       <p role="status" className="text-xs text-slate-700">
         {pending ? "Working…" : message}
       </p>
