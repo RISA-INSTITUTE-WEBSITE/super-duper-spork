@@ -13,6 +13,7 @@ import {
 } from "./risa-sql-studio-tools";
 import { useBrowserPython } from "./use-browser-python";
 import { NativeSqlPanel } from "./risa-native-sql-panel";
+import { SqlCloudProjects } from "./risa-sql-cloud-projects";
 
 const starter = "SELECT * FROM students WHERE score >= 70;";
 const examples = [
@@ -112,9 +113,14 @@ function SqlFiles({ source, busy, project, onRun, onSource }: FileToolsProps) {
         ))}
       </div>
       <p className="mt-2 text-xs text-slate-600">
-        CSV creates csv_import (text columns). Projects are local SQL dump files, not
-        cloud storage. Use fictional data only.
+        CSV creates csv_import (text columns). Download local SQL dump files or save
+        a private cloud backup. Use fictional data only.
       </p>
+      <SqlCloudProjects
+        project={project}
+        busy={busy}
+        onRestore={(dump) => onRun(dump, "restore")}
+      />
       {error && (
         <p role="alert" className="text-sm text-red-700">
           {error}
