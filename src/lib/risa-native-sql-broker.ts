@@ -16,7 +16,7 @@ limit = 16000
 def connect(engine, database="practice", user="risa"):
     if engine == "postgresql":
         import psycopg2
-        db = psycopg2.connect(host=str(root / "pg"), dbname="practice", user="risa",
+        db = psycopg2.connect(host=str(root / "pg"), dbname=database, user=user,
                               connect_timeout=3, options="-c statement_timeout=5000 -c lock_timeout=3000")
         db.autocommit = True
         return db
@@ -68,7 +68,7 @@ def require_idle(db, engine):
 def backup(db, engine, database, user):
     require_idle(db, engine)
     if engine == "postgresql":
-        args = ["pg_dump", "-h", str(root / "pg"), "-U", "risa", "-d", "practice",
+        args = ["pg_dump", "-h", str(root / "pg"), "-U", user, "-d", database,
                 "--inserts", "--no-owner", "--no-privileges", "--clean", "--if-exists",
                 "--schema=public"]
     else:
@@ -124,30 +124,66 @@ def mysql_restore(dump):
         discard_candidate(database, user)
         raise
 
+def pg_admin():
+    import psycopg2
+    admin = psycopg2.connect(host=str(root / "pg"), dbname="postgres", connect_timeout=3)
+    admin.autocommit = True
+    return admin
+
+def pg_discard(database, user):
+    if not database.startswith("risa_p_") or not user.startswith("risa_u_"):
+        return
+    from psycopg2 import sql
+    admin = pg_admin()
+    try:
+        with admin.cursor() as cur:
+            cur.execute(sql.SQL("DROP DATABASE IF EXISTS {}").format(sql.Identifier(database)))
+            cur.execute(sql.SQL("DROP ROLE IF EXISTS {}").format(sql.Identifier(user)))
+    finally:
+        admin.close()
+
+def pg_restore(dump):
+    from psycopg2 import sql
+    suffix = uuid.uuid4().hex[:16]
+    database, user = "risa_p_" + suffix, "risa_u_" + suffix
+    candidate = None
+    try:
+        admin = pg_admin()
+        try:
+            with admin.cursor() as cur:
+                cur.execute(sql.SQL("CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE").format(sql.Identifier(user)))
+                cur.execute(sql.SQL("CREATE DATABASE {} OWNER {}").format(sql.Identifier(database), sql.Identifier(user)))
+                cur.execute(sql.SQL("REVOKE CONNECT ON DATABASE {} FROM PUBLIC").format(sql.Identifier(database)))
+        finally:
+            admin.close()
+        candidate = connect("postgresql", database, user)
+        execute(candidate, dump, "postgresql")
+        require_idle(candidate, "postgresql")
+        return candidate, database, user
+    except Exception:
+        if candidate is not None:
+            candidate.close()
+        pg_discard(database, user)
+        raise
+
 def restore(db, engine, dump, database, user):
     require_idle(db, engine)
     if not isinstance(dump, str) or not dump.strip() or len(dump.encode("utf-8")) > 16000:
         raise ValueError("Invalid or oversized project.")
+    # SQL is executed only by a new restricted role in a fresh database.
     if engine == "mysql":
         candidate, next_database, next_user = mysql_restore(dump)
-        db.close()
-        try:
-            discard_candidate(database, user)
-        except Exception:
-            pass  # The retired database is isolated until VM expiry.
-        return candidate, next_database, next_user
-    # PostgreSQL executes the dump in one transaction on a separate connection.
-    candidate = connect(engine)
+    else:
+        candidate, next_database, next_user = pg_restore(dump)
+    db.close()
     try:
-        candidate.autocommit = False
-        execute(candidate, dump, engine)
-        candidate.commit()
+        if engine == "mysql":
+            discard_candidate(database, user)
+        else:
+            pg_discard(database, user)
     except Exception:
-        candidate.rollback()
-        raise
-    finally:
-        candidate.close()
-    return db, database, user
+        pass  # Retired database remains isolated until VM expiry.
+    return candidate, next_database, next_user
 
 def recv_request(conn):
     with conn.makefile("rb") as reader:
