@@ -25,15 +25,15 @@ describe("named SQL projects", () => {
   });
 
   it("validates slots, names and byte limits before accessing storage", async () => {
-    expect(await saveNamedSqlProject("sqlite", 11, "Invalid", "SELECT 1")).toHaveProperty("error");
-    expect(await saveNamedSqlProject("mysql", 1, "", "SELECT 1")).toHaveProperty("error");
-    expect(await saveNamedSqlProject("mysql", 1, "Large", "🧪".repeat(4001))).toHaveProperty("error");
+    expect(await saveNamedSqlProject("sqlite", 11, { name: "Invalid", dump: "SELECT 1" })).toHaveProperty("error");
+    expect(await saveNamedSqlProject("mysql", 1, { name: "", dump: "SELECT 1" })).toHaveProperty("error");
+    expect(await saveNamedSqlProject("mysql", 1, { name: "Large", dump: "🧪".repeat(4001) })).toHaveProperty("error");
     expect(backend).not.toHaveBeenCalled();
   });
 
   it("persists an inert engine-specific dump under the authenticated owner", async () => {
     backend.mockResolvedValue(new Response(null, { status: 201 }));
-    expect(await saveNamedSqlProject("postgresql", 2, " Demo ", "SELECT 1;")).toEqual({ saved: true });
+    expect(await saveNamedSqlProject("postgresql", 2, { name: " Demo ", dump: "SELECT 1;" })).toEqual({ saved: true });
     expect(backend).toHaveBeenCalledWith(
       "fixture",
       "/rest/v1/risa_sql_projects?on_conflict=owner_id,engine,slot",
