@@ -142,7 +142,9 @@ function decodeNativeBackup(output: string) {
     return { error: "Invalid or truncated database backup." };
   }
   try {
-    const bytes = gunzipSync(Buffer.from(value.slice(prefix.length), "base64"), { maxOutputLength: 64000 });
+    const bytes = gunzipSync(Buffer.from(value.slice(prefix.length), "base64"), {
+      maxOutputLength: 64000,
+    });
     return { dump: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
   } catch {
     return { error: "Invalid, truncated or oversized compressed backup." };
