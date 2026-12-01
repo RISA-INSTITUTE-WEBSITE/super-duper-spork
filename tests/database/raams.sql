@@ -70,18 +70,18 @@ begin
   if (select count(*) from public.risa_assessment_questions)<>1 then raise exception 'future questions leaked'; end if;
   if exists(select 1 from public.risa_question_bank) then raise exception 'bank leaked'; end if;
   begin
-    perform public.risa_raams_submit(a,'{}');
+    perform public.risa_raams_attested_submit(a,'{}',true);
     raise exception 'empty submission accepted' using errcode='P0002';
   exception when raise_exception then null;
   end;
   begin
-    perform public.risa_raams_submit(current_setting('raams.future')::uuid,jsonb_build_object(q,'answer'));
+    perform public.risa_raams_attested_submit(current_setting('raams.future')::uuid,jsonb_build_object(q,'answer'),true);
     raise exception 'early submission accepted';
   exception when insufficient_privilege then null;
   end;
-  perform public.risa_raams_submit(a,jsonb_build_object(q,'A valid answer'));
+  perform public.risa_raams_attested_submit(a,jsonb_build_object(q,'A valid answer'),true);
   begin
-    perform public.risa_raams_submit(a,jsonb_build_object(q,'second'));
+    perform public.risa_raams_attested_submit(a,jsonb_build_object(q,'second'),true);
     raise exception 'duplicate submission accepted';
   exception when unique_violation then null;
   end;
@@ -111,7 +111,7 @@ set local role anon;
 do $$
 begin
   begin
-    perform public.risa_raams_submit(null,'{}');
+    perform public.risa_raams_attested_submit(null,'{}',true);
     raise exception 'anonymous RPC accepted';
   exception when insufficient_privilege then null;
   end;

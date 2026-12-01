@@ -2,7 +2,7 @@
 
 import { redirect, notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { getAssessments, submitAssessment } from "@/lib/risa-assessments";
+import { getAssessments, submitAttestedAssessment } from "@/lib/risa-assessments";
 import { requireAssessmentLearner } from "@/lib/risa-assessment-access";
 import { startAttempt } from "@/lib/risa-assessment-grading";
 import { uuidPattern } from "@/lib/risa-course-curriculum";
@@ -25,7 +25,9 @@ export async function submitAssessmentAction(form: FormData) {
         : [],
     ),
   );
-  const saved = await submitAssessment(token, assessmentId, answers);
+  const saved =
+    form.get("integrity") === "confirmed" &&
+    (await submitAttestedAssessment(token, assessmentId, answers));
   const path = "/students/courses/" + courseId + "/assessments/" + assessmentId;
   revalidatePath(path);
   redirect(path + "?result=" + (saved ? "submitted" : "failed"));

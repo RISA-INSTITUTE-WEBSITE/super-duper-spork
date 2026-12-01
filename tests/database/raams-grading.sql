@@ -41,13 +41,13 @@ begin
   if exists(select 1 from public.risa_assessment_questions where assessment_id=a) then raise exception 'Timed questions exposed before start'; end if;
   if exists(select 1 from public.risa_assessment_marking_rules) then raise exception 'Marking key exposed'; end if;
   begin
-    perform public.risa_raams_submit(a,answers);
+    perform public.risa_raams_attested_submit(a,answers,true);
     raise exception 'Accepted before attempt';
   exception when insufficient_privilege then null; end;
   attempt:=public.risa_raams_start(a);
   if attempt is distinct from public.risa_raams_start(a) then raise exception 'Attempt reset'; end if;
   if (select count(*) from public.risa_assessment_questions where assessment_id=a)<>2 then raise exception 'Timed questions unavailable'; end if;
-  saved:=public.risa_raams_submit(a,answers);
+  saved:=public.risa_raams_attested_submit(a,answers,true);
   perform set_config('grading.submission',saved::text,true);
   if exists(select 1 from public.risa_assessment_marks) then raise exception 'Provisional marks exposed'; end if;
 end;
@@ -87,7 +87,7 @@ select set_config('request.jwt.claim.sub','30000000-0000-4000-8000-000000000002'
 do $$
 begin
   begin
-    perform public.risa_raams_submit(current_setting('grading.assessment')::uuid,jsonb_build_object(current_setting('grading.q1'),'4',current_setting('grading.q2'),'late'));
+    perform public.risa_raams_attested_submit(current_setting('grading.assessment')::uuid,jsonb_build_object(current_setting('grading.q1'),'4',current_setting('grading.q2'),'late'),true);
     raise exception 'Late attempt accepted';
   exception when insufficient_privilege then null; end;
   begin
