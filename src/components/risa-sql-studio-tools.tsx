@@ -70,7 +70,10 @@ export function SqlEditor({ source, schema, onChange, onRun }: EditorProps) {
         className="max-h-28 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-950 p-3 font-mono text-xs"
       >
         {highlightSql(source).map((token, index) => (
-          <span key={index} className={tokenColors[token.kind as keyof typeof tokenColors]}>
+          <span
+            key={index}
+            className={tokenColors[token.kind as keyof typeof tokenColors]}
+          >
             {token.text}
           </span>
         ))}
@@ -112,7 +115,9 @@ export function SqlSchema({
           <button
             type="button"
             className="text-xs text-green-800 underline"
-            onClick={() => onSelect("SELECT * FROM " + quoteSqlIdentifier(table.name) + ";")}
+            onClick={() =>
+              onSelect("SELECT * FROM " + quoteSqlIdentifier(table.name) + ";")
+            }
           >
             Preview rows
           </button>
@@ -134,9 +139,13 @@ export function SqlSchema({
               key={table.name + index}
               className="rounded-lg border border-slate-300 bg-slate-50 p-2 text-xs"
             >
-              <div className="break-all font-semibold">{table.name}.{from}</div>
+              <div className="break-all font-semibold">
+                {table.name}.{from}
+              </div>
               <div aria-hidden="true">↓ references</div>
-              <div className="break-all font-semibold">{target}.{to ?? "primary key"}</div>
+              <div className="break-all font-semibold">
+                {target}.{to ?? "primary key"}
+              </div>
             </div>
           )),
         )}
@@ -154,7 +163,9 @@ export function SqlResultTable({ result }: { result: SqlResult }) {
   );
   if (sort) {
     rows.sort((a, b) => {
-      const order = a[sort.column].localeCompare(b[sort.column], undefined, { numeric: true });
+      const order = a[sort.column].localeCompare(b[sort.column], undefined, {
+        numeric: true,
+      });
       return sort.descending ? -order : order;
     });
   }
@@ -201,7 +212,9 @@ export function SqlResultTable({ result }: { result: SqlResult }) {
             {rows.map((row, index) => (
               <tr key={index} className="border-t border-slate-200">
                 {row.map((value, cell) => (
-                  <td key={cell} className="whitespace-pre-wrap break-all p-2">{value}</td>
+                  <td key={cell} className="whitespace-pre-wrap break-all p-2">
+                    {value}
+                  </td>
                 ))}
               </tr>
             ))}
