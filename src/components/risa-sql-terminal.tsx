@@ -92,7 +92,11 @@ function SqlFiles({ source, busy, project, onRun, onSource }: FileToolsProps) {
       <div className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
         {(["script", "import", "restore"] as const).map((mode) => (
           <label key={mode} className="min-w-0 rounded-lg border border-slate-200 p-2">
-            {mode === "script" ? "Open script" : mode === "import" ? "Import CSV" : "Restore project"}
+            {mode === "script"
+              ? "Open script"
+              : mode === "import"
+                ? "Import CSV"
+                : "Restore project"}
             <input
               type="file"
               accept={mode === "import" ? ".csv,text/csv" : ".sql,text/plain"}
@@ -108,10 +112,14 @@ function SqlFiles({ source, busy, project, onRun, onSource }: FileToolsProps) {
         ))}
       </div>
       <p className="mt-2 text-xs text-slate-600">
-        CSV creates csv_import (text columns). Projects are local SQL dump files, not cloud
-        storage. Use fictional data only.
+        CSV creates csv_import (text columns). Projects are local SQL dump files, not
+        cloud storage. Use fictional data only.
       </p>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
     </details>
   );
 }
@@ -125,7 +133,9 @@ function SqlHistory({
 }) {
   return (
     <details className="rounded-lg border border-slate-300 p-3">
-      <summary className="cursor-pointer font-bold">Query history ({history.length})</summary>
+      <summary className="cursor-pointer font-bold">
+        Query history ({history.length})
+      </summary>
       <ul className="mt-2 max-h-48 space-y-1 overflow-auto">
         {history.map((query, index) => (
           <li key={index}>
@@ -162,7 +172,9 @@ export function SqlTerminal() {
     }
     setError("");
     if (mode === "query") {
-      setHistory((previous) => [query, ...previous.filter((item) => item !== query)].slice(0, 30));
+      setHistory((previous) =>
+        [query, ...previous.filter((item) => item !== query)].slice(0, 30),
+      );
     }
     runtime.run(program);
   }
@@ -255,7 +267,11 @@ export function SqlTerminal() {
               Reset database
             </button>
           </div>
-          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+          {error && (
+            <p role="alert" className="text-sm text-red-700">
+              {error}
+            </p>
+          )}
           <h3 className="text-sm font-bold">Query results</h3>
           <pre
             aria-live="polite"
@@ -282,8 +298,8 @@ export function SqlTerminal() {
         onSource={setSource}
       />
       <p className="text-xs text-slate-600">
-        Stop, Reset or reload discards unsaved changes. Results are bounded. Ctrl/⌘ + Enter
-        runs SQL. Do not enter personal data or credentials.
+        Stop, Reset or reload discards unsaved changes. Results are bounded. Ctrl/⌘ +
+        Enter runs SQL. Do not enter personal data or credentials.
       </p>
     </section>
   );
