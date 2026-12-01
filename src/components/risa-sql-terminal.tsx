@@ -113,8 +113,8 @@ function SqlFiles({ source, busy, project, onRun, onSource }: FileToolsProps) {
         ))}
       </div>
       <p className="mt-2 text-xs text-slate-600">
-        CSV creates csv_import (text columns). Download local SQL dump files or save
-        a private cloud backup. Use fictional data only.
+        CSV creates csv_import (text columns). Download local SQL dump files or save a
+        private cloud backup. Use fictional data only.
       </p>
       <SqlCloudProjects
         project={project}
