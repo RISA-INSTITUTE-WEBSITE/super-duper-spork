@@ -151,9 +151,12 @@ def backup(db, engine, database, user):
         output = chr(10).join(line for line in output.splitlines()
                               if not line.startswith((chr(92) + "restrict ", chr(92) + "unrestrict ")))
     raw = output.encode("utf-8")
-    if len(raw) > 16000:
-        raise ValueError("Native backup exceeds the 16 KB project limit.")
-    return "RISA_NATIVE_DUMP:" + base64.b64encode(raw).decode("ascii")
+    if len(raw) > 64000:
+        raise ValueError("Native backup exceeds the 64 KB project limit.")
+    compressed = gzip.compress(raw, mtime=0)
+    if len(compressed) > 17000:
+        raise ValueError("Compressed backup exceeds the transport limit.")
+    return "RISA_NATIVE_GZIP:" + base64.b64encode(compressed).decode("ascii")
 
 def mysql_admin():
     import pymysql
@@ -242,7 +245,7 @@ def pg_restore(dump):
 
 def restore(db, engine, dump, database, user):
     require_idle(db, engine)
-    if not isinstance(dump, str) or not dump.strip() or len(dump.encode("utf-8")) > 16000:
+    if not isinstance(dump, str) or not dump.strip() or len(dump.encode("utf-8")) > 64000:
         raise ValueError("Invalid or oversized project.")
     # SQL is executed only by a new restricted role in a fresh database.
     if engine == "mysql":
@@ -261,7 +264,7 @@ def restore(db, engine, dump, database, user):
 
 def recv_request(conn):
     with conn.makefile("rb") as reader:
-        return json.loads(reader.readline(70000))
+        return json.loads(reader.readline(400000))
 
 def serve(engine):
     db = connect(engine)
