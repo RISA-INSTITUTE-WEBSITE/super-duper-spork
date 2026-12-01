@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { LinuxTerminal } from "@/components/risa-linux-terminal";
 import { PythonStudio } from "@/components/risa-programming-ide";
+import { SqlTerminal } from "@/components/risa-sql-terminal";
 import { runWorkspace, workspaceActivities } from "@/lib/risa-workspace";
 
 export function RisaPracticalWorkspace() {
@@ -13,6 +14,7 @@ export function RisaPracticalWorkspace() {
   const [source, setSource] = useState<string>(workspaceActivities[0].starter);
   const [output, setOutput] = useState("");
   const [linuxOpened, setLinuxOpened] = useState(false);
+  const [sqlOpened, setSqlOpened] = useState(false);
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-8">
       <div className="flex flex-wrap gap-2">
@@ -27,6 +29,9 @@ export function RisaPracticalWorkspace() {
               if (item.id === "linux") {
                 setLinuxOpened(true);
               }
+              if (item.id === "sql") {
+                setSqlOpened(true);
+              }
               setSource(item.starter);
               setOutput("");
             }}
@@ -40,9 +45,14 @@ export function RisaPracticalWorkspace() {
           <LinuxTerminal active={activity.id === "linux"} />
         </div>
       )}
+      {sqlOpened && (
+        <div hidden={activity.id !== "sql"}>
+          <SqlTerminal />
+        </div>
+      )}
       {activity.id === "programming" ? (
         <PythonStudio />
-      ) : activity.id === "linux" ? null : (
+      ) : activity.id === "linux" || activity.id === "sql" ? null : (
         <>
           <h2 className="mt-6 text-xl font-bold">{activity.label} workspace</h2>
           <p className="mt-2 text-sm leading-6 text-slate-600">{activity.prompt}</p>

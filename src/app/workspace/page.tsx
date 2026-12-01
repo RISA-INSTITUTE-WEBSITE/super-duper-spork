@@ -22,7 +22,7 @@ export default async function WorkspacePage() {
           <p className="mt-3 text-slate-600">
             Experiment, inspect the output and explain your results. Programming runs real
             Python in an isolated browser runtime, and Linux uses a separate sandbox.
-            Database and physics workspaces remain simulations.
+            Database runs isolated SQLite in the browser; physics remains a simulation.
           </p>
         </header>
         <RisaPracticalWorkspace />
