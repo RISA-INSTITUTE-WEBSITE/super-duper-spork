@@ -14,6 +14,7 @@ import {
 import { useBrowserPython } from "./use-browser-python";
 import { NativeSqlPanel } from "./risa-native-sql-panel";
 import { SqlCloudProjects } from "./risa-sql-cloud-projects";
+import { SqlIdeTools } from "./risa-sql-ide-tools";
 
 const starter = "SELECT * FROM students WHERE score >= 70;";
 const examples = [
@@ -309,6 +310,7 @@ export function SqlTerminal() {
           <SqlResults output={runtime.output} error={error} response={response} />
         </div>
       </div>
+      <SqlIdeTools engine="sqlite" schema={schema} source={source} response={response} onSource={setSource} busy={runtime.running} />
       <NativeSqlPanel />
       <SqlHistory history={history} onSelect={setSource} />
       <SqlFiles
