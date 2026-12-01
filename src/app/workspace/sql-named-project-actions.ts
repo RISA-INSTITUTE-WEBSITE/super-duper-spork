@@ -116,8 +116,14 @@ export async function deleteNamedSqlProject(engine: Engine, slot: number) {
   if (!validEngine(engine) || !validSlot(slot)) {
     return { error: "Invalid project slot." };
   }
-  const response = await requestStudentBackend(token, projectFilter(identity.id, engine, slot), {
-    method: "DELETE",
-  });
-  return response?.ok ? { deleted: true } : { error: "Cloud backup could not be deleted." };
+  const response = await requestStudentBackend(
+    token,
+    projectFilter(identity.id, engine, slot),
+    {
+      method: "DELETE",
+    },
+  );
+  return response?.ok
+    ? { deleted: true }
+    : { error: "Cloud backup could not be deleted." };
 }
