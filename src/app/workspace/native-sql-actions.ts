@@ -143,19 +143,23 @@ function decodeNativeBackup(output: string) {
     : { error: "Project exceeds the 16 KB limit." };
 }
 
+type NativeTransferResult = { error?: string; ended?: boolean; dump?: string; restored?: boolean; output?: string };
+
+function validTransfer(request: { mode: "backup" | "restore"; dump?: string }) {
+  return request && (request.mode === "backup" || request.mode === "restore") &&
+    (request.dump === undefined || (typeof request.dump === "string" && Buffer.byteLength(request.dump, "utf8") <= 16000));
+}
+
 export async function transferNativeSql(
   engine: NativeSqlEngine,
   session: string,
   request: { mode: "backup" | "restore"; dump?: string },
-) {
-  const { mode, dump = "" } = request;
+): Promise<NativeTransferResult> {
   const ctx = await sessionContext(engine, session);
-  if (!ctx || (mode !== "backup" && mode !== "restore")) {
-    return { error: "Invalid or expired database session." };
+  if (!ctx || !validTransfer(request)) {
+    return { error: "Invalid or expired database session or oversized project." };
   }
-  if (typeof dump !== "string" || Buffer.byteLength(dump, "utf8") > 16000) {
-    return { error: "Project exceeds the 16 KB limit." };
-  }
+  const { mode, dump = "" } = request;
   try {
     const result = await runSandboxBash(ctx.config, ctx.details.id, [
       'exec /usr/bin/python3 "$HOME/.local/risa-sql/broker.py" "$1" "$2"',
