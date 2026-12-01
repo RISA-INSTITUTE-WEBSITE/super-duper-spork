@@ -131,12 +131,24 @@ export async function endNativeSql(engine: NativeSqlEngine, session: string) {
   }
 }
 
+function decodeNativeBackup(output: string) {
+  const prefix = "RISA_NATIVE_DUMP:";
+  const value = output.trim();
+  if (!value.startsWith(prefix) || !/^[A-Za-z0-9+/]+={0,2}$/.test(value.slice(prefix.length))) {
+    return { error: "Invalid or truncated database backup." };
+  }
+  const bytes = Buffer.from(value.slice(prefix.length), "base64");
+  return bytes.length <= 16000
+    ? { dump: bytes.toString("utf8") }
+    : { error: "Project exceeds the 16 KB limit." };
+}
+
 export async function transferNativeSql(
   engine: NativeSqlEngine,
   session: string,
-  mode: "backup" | "restore",
-  dump = "",
+  request: { mode: "backup" | "restore"; dump?: string },
 ) {
+  const { mode, dump = "" } = request;
   const ctx = await sessionContext(engine, session);
   if (!ctx || (mode !== "backup" && mode !== "restore")) {
     return { error: "Invalid or expired database session." };
@@ -157,15 +169,7 @@ export async function transferNativeSql(
     if (mode === "restore") {
       return { restored: true, output: result.output };
     }
-    const prefix = "RISA_NATIVE_DUMP:";
-    const value = result.output.trim();
-    if (!value.startsWith(prefix) || !/^[A-Za-z0-9+/]+={0,2}$/.test(value.slice(prefix.length))) {
-      return { error: "Invalid or truncated database backup." };
-    }
-    const bytes = Buffer.from(value.slice(prefix.length), "base64");
-    return bytes.length <= 16000
-      ? { dump: bytes.toString("utf8") }
-      : { error: "Project exceeds the 16 KB limit." };
+    return decodeNativeBackup(result.output);
   } catch (error) {
     return errorMessage(error);
   }
