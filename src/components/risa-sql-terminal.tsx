@@ -179,9 +179,7 @@ function SqlResults({
           : output || "Run SQL to begin."}
       </pre>
       {response?.results.map((result, index) =>
-        result.columns ? (
-          <SqlResultTable key={output + index} result={result} />
-        ) : null,
+        result.columns ? <SqlResultTable key={output + index} result={result} /> : null,
       )}
     </>
   );
