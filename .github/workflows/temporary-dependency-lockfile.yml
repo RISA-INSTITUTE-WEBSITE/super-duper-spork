@@ -1,16 +1,16 @@
 name: Temporary dependency lockfile preparation
 
 on:
-  push:
+  pull_request:
     branches:
-      - docs/current-platform-readme
+      - main
 
 permissions:
   contents: read
 
 jobs:
   prepare:
-    if: github.repository == 'RISA-INSTITUTE-WEBSITE/super-duper-spork'
+    if: github.repository == 'RISA-INSTITUTE-WEBSITE/super-duper-spork' && github.head_ref == 'docs/current-platform-readme'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
