@@ -12,7 +12,7 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001'
 insert into public.risa_sql_project_backups(owner_id,dump) values (auth.uid(),'SELECT 1;');
 do $$
 declare a constant uuid := '40000000-0000-4000-8000-000000000001';
-declare b constant uuid := '40000000-0000-4000-8000-000000000002';
+        b constant uuid := '40000000-0000-4000-8000-000000000002';
 begin
   if (select count(*) from public.risa_sql_project_backups) <> 1 then
     raise exception 'owner read denied';
