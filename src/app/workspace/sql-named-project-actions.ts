@@ -59,8 +59,11 @@ export async function saveNamedSqlProject(
   slot: number,
   project: { name: string; dump: string },
 ) {
-  const { name, dump } = project;
   const { token, identity } = await requireAdminSession();
+  if (!project || typeof project !== "object") {
+    return { error: "Invalid project." };
+  }
+  const { name, dump } = project;
   if (!validEngine(engine) || !validSlot(slot) || !validDump(dump)) {
     return { error: "Invalid or oversized SQL project." };
   }
