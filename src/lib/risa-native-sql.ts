@@ -36,14 +36,20 @@ export function nativeSqlArguments(engine: NativeSqlEngine, query: string): stri
   return [command, "risa-native-sql", query];
 }
 
-export async function initializeNativeSql(config: Config, id: string, engine: NativeSqlEngine) {
+export async function initializeNativeSql(
+  config: Config,
+  id: string,
+  engine: NativeSqlEngine,
+) {
   const command =
     engine === "postgresql"
       ? '"$HOME/.local/risa-sql/start-postgres.sh"'
       : '"$HOME/.local/risa-sql/start-mysql.sh"';
   const result = await runSandboxBash(config, id, [command]);
   if (result.exitCode !== 0) {
-    throw new LinuxRuntimeError("Database startup failed. Check the prepared runtime snapshot.");
+    throw new LinuxRuntimeError(
+      "Database startup failed. Check the prepared runtime snapshot.",
+    );
   }
   return result.output;
 }
