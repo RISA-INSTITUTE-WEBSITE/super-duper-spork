@@ -1,0 +1,28 @@
+name: Temporary dependency lockfile preparation
+
+on:
+  push:
+    branches:
+      - docs/current-platform-readme
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.repository == 'RISA-INSTITUTE-WEBSITE/super-duper-spork'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Resolve patched cross-spawn and show lockfile changes
+        run: |
+          npm pkg set 'overrides.cross-spawn=7.1.2'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          git diff -- package.json package-lock.json
+          npm audit --audit-level=high
