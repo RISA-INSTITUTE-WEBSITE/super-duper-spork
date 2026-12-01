@@ -3,11 +3,11 @@
 import { randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 
-import { reserveLabSlot, releaseLabSlot } from "@/lib/risa-lab-capacity";
+import { releaseLabSlot } from "@/lib/risa-lab-capacity";
+import { requestStudentBackend } from "@/lib/student-auth-api";
 import {
   LinuxRuntimeError,
   sandboxConfig,
-  sessionDuration,
   signLinuxSession,
   startSandboxSnapshot,
   stopLinux,
@@ -22,6 +22,17 @@ import {
   type NativeSqlEngine,
 } from "@/lib/risa-native-sql";
 import { requireAdminSession } from "@/lib/risa-staff-session";
+
+const nativeDuration = 900_000;
+
+async function reserveSqlSlot(token: string, lease: string) {
+  const result = await requestStudentBackend(token, "/rest/v1/rpc/risa_reserve_sql_slot", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ p_lease: lease }),
+  });
+  return Boolean(result?.ok && (await result.json()) === true);
+}
 
 async function nativeContext() {
   const { token, identity } = await requireAdminSession();
@@ -42,12 +53,12 @@ export async function startNativeSql(engine: NativeSqlEngine) {
     return { error: "Native SQL runtime is not configured." };
   }
   const lease = randomUUID();
-  if (!(await reserveLabSlot(token, lease))) {
+  if (!(await reserveSqlSlot(token, lease))) {
     return { error: "Lab capacity unavailable. End the existing sandbox first." };
   }
   try {
-    const expires = Date.now() + sessionDuration;
-    const id = await startSandboxSnapshot(config, snapshot);
+    const expires = Date.now() + nativeDuration;
+    const id = await startSandboxSnapshot(config, snapshot, nativeDuration);
     try {
       const output = await initializeNativeSql(config, id, engine);
       return {
