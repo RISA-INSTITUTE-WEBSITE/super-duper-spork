@@ -23,6 +23,9 @@ export function NativeSqlProjects({ engine, session, busy, setBusy, onOutput }: 
       return;
     }
     setBusy(true);
+    if (mode === "backup") {
+      setProject(undefined);
+    }
     try {
       const result = await transferNativeSql(engine, session, mode, dump);
       if ("dump" in result && result.dump) {
@@ -45,9 +48,9 @@ export function NativeSqlProjects({ engine, session, busy, setBusy, onOutput }: 
     <details className="rounded-lg border border-slate-200 p-3">
       <summary className="font-bold">Native database projects</summary>
       <p className="mt-2 text-xs text-slate-600">
-        Commit or roll back before saving. Apply backups in a fresh disposable session.
-        Existing objects may be replaced. MySQL DDL cannot be rolled back if a restore
-        fails partway through. Backups are limited to 16 KB.
+        Commit or roll back before saving. Restores are staged in a new isolated database.
+        A successful restore replaces the current database; a failed restore preserves it.
+        Backups are limited to 16 KB.
       </p>
       <div className="mt-2 flex flex-wrap gap-2">
         <button
