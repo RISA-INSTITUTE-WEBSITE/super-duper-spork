@@ -274,6 +274,7 @@ export function SqlTerminal() {
             schema={schema}
             onChange={setSource}
             onRun={() => execute(source)}
+            onRunSelection={(query) => execute(query)}
           />
           <div className="flex flex-wrap gap-2">
             <button
