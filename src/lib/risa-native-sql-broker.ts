@@ -69,8 +69,7 @@ def backup(db, engine, database, user):
     require_idle(db, engine)
     if engine == "postgresql":
         args = ["pg_dump", "-h", str(root / "pg"), "-U", user, "-d", database,
-                "--inserts", "--no-owner", "--no-privileges", "--clean", "--if-exists",
-                "--schema=public"]
+                "--inserts", "--no-owner", "--no-privileges", "--clean", "--if-exists"]
     else:
         args = ["mysqldump", "--no-defaults", "--protocol=SOCKET",
                 "--socket=" + str(root / "mysql/mysql.sock"), "-u", user,
