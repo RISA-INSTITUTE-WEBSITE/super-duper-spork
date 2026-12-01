@@ -23,10 +23,13 @@ export function NativeSqlPanel() {
     if (!session) {
       return;
     }
-    const timer = setTimeout(() => {
-      setSession(null);
-      setOutput("Session expired. Start a new database session.");
-    }, Math.max(0, session.expires - Date.now()));
+    const timer = setTimeout(
+      () => {
+        setSession(null);
+        setOutput("Session expired. Start a new database session.");
+      },
+      Math.max(0, session.expires - Date.now()),
+    );
     return () => clearTimeout(timer);
   }, [session]);
 
