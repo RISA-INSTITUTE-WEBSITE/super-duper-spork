@@ -8,7 +8,9 @@ import {
   startNativeSql,
 } from "@/app/workspace/native-sql-actions";
 import type { NativeSqlEngine } from "@/lib/risa-native-sql";
-import { sqlButton } from "./risa-sql-studio-tools";
+import { SqlEditor, SqlSchema, SqlResultTable, sqlButton } from "./risa-sql-studio-tools";
+import { parseSqlResponse, sqlResultText, type SqlTable } from "@/lib/risa-sql-studio";
+import { SqlIdeTools } from "./risa-sql-ide-tools";
 import { NativeSqlProjects } from "./risa-native-sql-projects";
 
 type NativeSession = { session: string; expires: number };
@@ -19,6 +21,8 @@ export function NativeSqlPanel() {
   const [source, setSource] = useState("SELECT VERSION();");
   const [output, setOutput] = useState("");
   const [busy, setBusy] = useState(false);
+  const [schema, setSchema] = useState<SqlTable[]>([]);
+  const response = parseSqlResponse(output);
 
   useEffect(() => {
     if (!session) {
@@ -41,6 +45,7 @@ export function NativeSqlPanel() {
       if ("session" in result && result.session) {
         setSession({ session: result.session, expires: result.expires });
         setOutput(result.output);
+        setSchema([]);
       } else {
         setOutput(result.error ?? "Database unavailable.");
       }
@@ -58,7 +63,10 @@ export function NativeSqlPanel() {
     setBusy(true);
     try {
       const result = await runNativeSql(engine, session.session, source);
-      setOutput("error" in result ? (result.error ?? "Query failed.") : result.output);
+      const next = "error" in result ? (result.error ?? "Query failed.") : result.output;
+      const parsed = parseSqlResponse(next);
+      if (parsed?.schemaFresh) setSchema(parsed.schema);
+      setOutput(next);
     } catch {
       setOutput("Database request failed.");
     } finally {
@@ -75,6 +83,7 @@ export function NativeSqlPanel() {
       const result = await endNativeSql(engine, session.session);
       if ("stopped" in result && result.stopped) {
         setSession(null);
+        setSchema([]);
         setOutput("Database session ended.");
       } else {
         setOutput(result.error ?? "Shutdown could not be confirmed.");
@@ -137,17 +146,8 @@ export function NativeSqlPanel() {
             Session expires {new Date(session.expires).toLocaleTimeString()}.
           </p>
         )}
-        <label className="block text-sm font-bold">
-          Native SQL editor
-          <textarea
-            value={source}
-            maxLength={4000}
-            onChange={(event) => setSource(event.target.value)}
-            rows={5}
-            spellCheck={false}
-            className="mt-2 w-full rounded-xl bg-slate-950 p-3 font-mono text-sm text-white"
-          />
-        </label>
+        <SqlSchema tables={schema} onSelect={setSource} engine={engine} />
+        <SqlEditor source={source} schema={schema} onChange={setSource} onRun={() => { if (!busy && session && source.trim()) void run(); }} engine={engine} label="Native SQL editor" maxLength={4000} />
         <button
           type="button"
           className={sqlButton}
@@ -156,6 +156,8 @@ export function NativeSqlPanel() {
         >
           Run native SQL
         </button>
+        <button type="button" className={sqlButton} disabled={busy || !source.trim()} onClick={() => setSource("EXPLAIN " + source)}>Generate EXPLAIN</button>
+        <SqlIdeTools engine={engine} schema={schema} source={source} response={response} onSource={setSource} busy={busy}/>
         <NativeSqlProjects
           key={engine}
           engine={engine}
@@ -169,8 +171,9 @@ export function NativeSqlPanel() {
           aria-label="Native SQL output"
           className="min-h-16 whitespace-pre-wrap break-words rounded-xl bg-slate-950 p-3 font-mono text-xs text-green-200"
         >
-          {busy ? "Working…" : output || "Start a database session first."}
+          {busy ? "Working…" : response ? response.results.map(sqlResultText).join("\n\n") : output || "Start a database session first."}
         </div>
+        {response?.results.map((result,index) => result.columns ? <SqlResultTable key={output+index} result={result}/> : null)}
       </div>
     </details>
   );
