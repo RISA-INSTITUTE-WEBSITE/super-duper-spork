@@ -12,6 +12,7 @@ import {
   SqlSchema,
 } from "./risa-sql-studio-tools";
 import { useBrowserPython } from "./use-browser-python";
+import { NativeSqlPanel } from "./risa-native-sql-panel";
 
 const starter = "SELECT * FROM students WHERE score >= 70;";
 const examples = [
@@ -271,6 +272,7 @@ export function SqlTerminal() {
           )}
         </div>
       </div>
+      <NativeSqlPanel />
       <SqlHistory history={history} onSelect={setSource} />
       <SqlFiles
         source={source}
