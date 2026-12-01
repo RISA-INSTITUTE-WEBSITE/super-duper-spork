@@ -92,3 +92,32 @@ test("SQL studio exposes schema, query plans, CSV and native engines", async ({
   await expect(engine).toHaveValue("mysql");
   await expect(sql.getByRole("button", { name: "Run native SQL" })).toBeDisabled();
 });
+
+test("SQL IDE generates queries, schema diagrams and validates results", async ({ page }) => {
+  test.setTimeout(420_000);
+  await setLabSession(page, "admin");
+  await page.goto("/workspace");
+  await page.getByRole("button", { name: "Database" }).click();
+  const sql = page.getByRole("region", { name: "SQL Terminal" });
+  const editor = sql.getByRole("textbox", { name: "SQL editor", exact: true });
+  const run = sql.getByRole("button", { name: "Run SQL", exact: true });
+  await run.click();
+  await expect(sql.locator("pre")).toContainText("2 rows", { timeout: 190_000 });
+  await sql.getByText("Visual query builder", { exact: true }).first().click();
+  await sql.getByLabel("Table", { exact: true }).selectOption("students");
+  await sql.getByLabel("Select column", { exact: true }).selectOption("score");
+  await sql.getByRole("button", { name: "Generate SELECT", exact: true }).click();
+  await expect(editor).toHaveValue(/SELECT "score"/);
+  await sql.getByText("Graphical ER diagram", { exact: true }).first().click();
+  await expect(sql.getByRole("img", { name: "Table relationships diagram" })).toBeVisible();
+  await editor.fill("SELECT COUNT(*) FROM students;");
+  await run.click();
+  await expect(sql.locator("pre")).toContainText("3");
+  await sql.getByText("Profiler, tests and debugging", { exact: true }).first().click();
+  await sql.getByLabel("Expected scalar value").fill("3");
+  await sql.getByRole("button", { name: "Assert last result" }).click();
+  await expect(sql.getByText("PASS: scalar matched")).toBeVisible();
+  await sql.getByText("Migration and script revisions", { exact: true }).first().click();
+  await sql.getByRole("button", { name: "Checkpoint script" }).click();
+  await expect(sql.getByRole("button", { name: "Export revision history" })).toBeEnabled();
+});
