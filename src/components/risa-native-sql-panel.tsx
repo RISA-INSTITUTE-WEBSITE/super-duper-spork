@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 
-import { endNativeSql, runNativeSql, startNativeSql } from "@/app/workspace/native-sql-actions";
+import {
+  endNativeSql,
+  runNativeSql,
+  startNativeSql,
+} from "@/app/workspace/native-sql-actions";
 import type { NativeSqlEngine } from "@/lib/risa-native-sql";
 import { sqlButton } from "./risa-sql-studio-tools";
 
@@ -39,7 +43,7 @@ export function NativeSqlPanel() {
     setBusy(true);
     try {
       const result = await runNativeSql(engine, session.session, source);
-      setOutput("error" in result ? result.error ?? "Query failed." : result.output);
+      setOutput("error" in result ? (result.error ?? "Query failed.") : result.output);
     } catch {
       setOutput("Database request failed.");
     } finally {
@@ -72,7 +76,9 @@ export function NativeSqlPanel() {
 
   return (
     <details className="rounded-xl border border-slate-200 p-4">
-      <summary className="cursor-pointer font-bold">Native PostgreSQL and MySQL labs</summary>
+      <summary className="cursor-pointer font-bold">
+        Native PostgreSQL and MySQL labs
+      </summary>
       <div className="mt-3 space-y-3">
         <p className="text-xs text-slate-600">
           Separate, five-minute, administrator-only database sandboxes. Each execution
@@ -94,10 +100,20 @@ export function NativeSqlPanel() {
           </select>
         </label>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={sqlButton} disabled={busy || Boolean(session)} onClick={start}>
+          <button
+            type="button"
+            className={sqlButton}
+            disabled={busy || Boolean(session)}
+            onClick={start}
+          >
             Start database
           </button>
-          <button type="button" className={sqlButton} disabled={busy || !session} onClick={stop}>
+          <button
+            type="button"
+            className={sqlButton}
+            disabled={busy || !session}
+            onClick={stop}
+          >
             End database session
           </button>
         </div>
