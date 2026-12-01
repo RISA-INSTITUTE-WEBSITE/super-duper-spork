@@ -75,7 +75,9 @@ test("SQL studio exposes schema, query plans, CSV and native engines", async ({
   await sql.getByLabel("Restore project", { exact: true }).setInputFiles({
     name: "project.sql",
     mimeType: "text/plain",
-    buffer: Buffer.from("CREATE TABLE restored (id INTEGER); INSERT INTO restored VALUES (7);"),
+    buffer: Buffer.from(
+      "CREATE TABLE restored (id INTEGER); INSERT INTO restored VALUES (7);",
+    ),
   });
   await expect(sql.locator("pre")).toContainText("Project restored.");
   await editor.fill("SELECT * FROM restored;");
