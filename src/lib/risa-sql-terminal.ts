@@ -159,6 +159,7 @@ def _sql_dump(db):
 
 def _sql_run(db, source, mode):
     global _risa_sql_database
+    started = _clock.monotonic()
     results = []
     response = {'results': results}
     deadline = _clock.monotonic() + 3
@@ -199,6 +200,8 @@ def _sql_run(db, source, mode):
         response['schema'] = _sql_schema(db)
     except _sql.Error:
         response['schema'] = []
+    response['elapsedMs'] = round((_clock.monotonic() - started) * 1000, 2)
+    response['transaction'] = 'active' if db.in_transaction else 'idle'
     print('RISA_SQL_RESULT:' + _sql_json.dumps(response))
 
 if '_risa_sql_database' not in globals():
