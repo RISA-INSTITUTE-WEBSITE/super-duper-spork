@@ -33,6 +33,7 @@ test("SQLite supports joins, rollback, isolation and reset", async ({ page }) =>
   await execute("ATTACH DATABASE ':memory:' AS other;", "SQL error:");
   await execute("SELECT * FROM nonexistent;", "no such table");
   await execute("SELECT 'RISA 🧪' AS sample;", "RISA 🧪");
+  page.once("dialog", (dialog) => dialog.accept());
   await sql.getByRole("button", { name: "Reset database" }).click();
   await execute("SELECT * FROM modules;", "no such table");
   await execute("SELECT COUNT(*) AS count FROM students;", "3");
