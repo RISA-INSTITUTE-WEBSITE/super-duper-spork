@@ -32,6 +32,9 @@ for engine in postgresql mysql; do
   done
   test -S "$root/query.sock"
   q "UPDATE students SET score=96 WHERE name='Ada';"
+  p studio "SELECT COUNT(*) AS total FROM students;" | /usr/bin/python3 -c 'import json,sys; x=json.loads(sys.stdin.read().split("RISA_SQL_RESULT:",1)[1]); assert x["results"][0]["rows"]==[["3"]]; assert x["schemaFresh"]; assert any(t["name"]=="students" for t in x["schema"]); assert x["transaction"]=="idle"'
+  q "CREATE TABLE big_demo (value VARCHAR(2000));"
+  for _ in $(seq 1 24); do q "INSERT INTO big_demo VALUES (REPEAT('x', 1000));"; done
   if [ "$engine" = postgresql ]; then
     q "CREATE SCHEMA lab; CREATE TABLE lab.demo(id INT); INSERT INTO lab.demo VALUES(123);"
   fi
