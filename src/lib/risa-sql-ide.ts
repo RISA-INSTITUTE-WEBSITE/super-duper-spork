@@ -12,10 +12,16 @@ export type SelectSpec = {
 };
 
 function sqlLiteral(value: string, engine: SqlEngine) {
-  if (!value) return "''";
+  if (!value) {
+    return "''";
+  }
   const hex = Array.from(new TextEncoder().encode(value), (n) => n.toString(16).padStart(2, "0")).join("");
-  if (engine === "mysql") return "CONVERT(0x" + hex + " USING utf8mb4)";
-  if (engine === "postgresql") return "convert_from(decode('" + hex + "','hex'),'UTF8')";
+  if (engine === "mysql") {
+    return "CONVERT(0x" + hex + " USING utf8mb4)";
+  }
+  if (engine === "postgresql") {
+    return "convert_from(decode('" + hex + "','hex'),'UTF8')";
+  }
   return "'" + value.replaceAll("'", "''") + "'";
 }
 
@@ -76,7 +82,8 @@ export function checkScalar(results: SqlResult[], expected: string) {
   return Boolean(result.columns?.length === 1 && result.rows?.length === 1 && result.rows[0][0] === expected);
 }
 
-export function migrationScript(id: string, source: string, direction: "up" | "down", engine: SqlEngine) {
+export function migrationScript(id: string, source: string, options: { direction: "up" | "down"; engine: SqlEngine }) {
+  const { direction, engine } = options;
   if (!/^[a-zA-Z0-9_-]{1,64}$/.test(id) || !source.trim()) {
     return "";
   }
