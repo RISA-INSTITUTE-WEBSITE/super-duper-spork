@@ -343,7 +343,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261129225943_raams_integrity.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261201225100_risa_sql_project_backup_and_capacity.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261201231026_risa_sql_named_projects.sql
-          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261202020000_risa_sql_project_revisions.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261202233621_risa_sql_project_revisions.sql
       - name: Verify atomic transactions and permissions
         run: |
           psql -v ON_ERROR_STOP=1 -f tests/database/enrolment-and-audit.sql
