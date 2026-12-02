@@ -104,8 +104,8 @@ test("SQL IDE generates queries, schema diagrams and validates results", async (
   await run.click();
   await expect(sql.locator("pre")).toContainText("2 rows", { timeout: 190_000 });
   await sql.getByText("Visual query builder", { exact: true }).first().click();
-  await sql.getByLabel("Table", { exact: true }).selectOption("students");
-  await sql.getByLabel("Select column", { exact: true }).selectOption("score");
+  await sql.getByRole("combobox", { name: "Table", exact: true }).selectOption("students", { timeout: 10000 });
+  await sql.getByRole("combobox", { name: "Select column", exact: true }).selectOption("score", { timeout: 10000 });
   await sql.getByRole("button", { name: "Generate SELECT", exact: true }).click();
   await expect(editor).toHaveValue(/SELECT "score"/);
   await sql.getByText("Graphical ER diagram", { exact: true }).first().click();
