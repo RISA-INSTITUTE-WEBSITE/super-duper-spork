@@ -528,7 +528,7 @@ export function SqlIdeTools({
       disabled={busy}
       className="space-y-2 rounded-xl border border-slate-200 p-3"
     >
-      <legend className="font-bold px-2">Database development tools</legend>
+      <legend className="font-bold px-2">{engine === "sqlite" ? "SQLite" : engine === "mysql" ? "MySQL" : "PostgreSQL"} development tools</legend>
       <QueryBuilder engine={engine} schema={schema} onSource={onSource} />
       <SchemaDiagram schema={schema} />
       <TableDesigner engine={engine} onSource={onSource} />
