@@ -24,6 +24,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm exec prettier -- --write .github/workflows/sql-runtime-maintenance.yml .github/workflows/website-ci.yml docs/sql-terminal.md scripts/runtime/sql-runtime-manifest.json src/app/workspace/native-sql-actions.ts src/app/workspace/sql-named-project-actions.ts src/components/risa-native-sql-panel.tsx src/components/risa-native-sql-projects.tsx src/components/risa-sql-cloud-projects.tsx src/components/risa-sql-ide-tools.tsx src/components/risa-sql-revision-history.tsx src/components/risa-sql-studio-tools.tsx src/components/risa-sql-terminal.tsx src/lib/risa-native-sql-broker.ts src/lib/risa-native-sql.ts src/lib/risa-sql-ide.ts src/lib/risa-sql-studio.ts src/lib/risa-sql-terminal.ts tests/unit/risa-sql-ide.test.ts tests/unit/risa-sql-named-projects.test.ts tests/unit/risa-sql-terminal.test.ts
+          npm exec prettier -- --write tests/e2e/sql-terminal.spec.ts
           git diff --no-color
       - name: Verify
         run: |
