@@ -99,25 +99,30 @@ test("SQL IDE generates queries, schema diagrams and validates results", async (
   await page.goto("/workspace");
   await page.getByRole("button", { name: "Database" }).click();
   const sql = page.getByRole("region", { name: "SQL Terminal" });
+  const ide = sql.getByRole("group", { name: "SQLite development tools" });
   const editor = sql.getByRole("textbox", { name: "SQL editor", exact: true });
   const run = sql.getByRole("button", { name: "Run SQL", exact: true });
   await run.click();
   await expect(sql.locator("pre")).toContainText("2 rows", { timeout: 190_000 });
-  await sql.getByText("Visual query builder", { exact: true }).first().click();
-  await sql.getByRole("combobox", { name: "Table", exact: true }).selectOption("students", { timeout: 10000 });
-  await sql.getByRole("combobox", { name: "Select column", exact: true }).selectOption("score", { timeout: 10000 });
-  await sql.getByRole("button", { name: "Generate SELECT", exact: true }).click();
+  await ide.getByText("Visual query builder", { exact: true }).click();
+  await ide
+    .getByRole("combobox", { name: "Table", exact: true })
+    .selectOption("students", { timeout: 10000 });
+  await ide
+    .getByRole("combobox", { name: "Select column", exact: true })
+    .selectOption("score", { timeout: 10000 });
+  await ide.getByRole("button", { name: "Generate SELECT", exact: true }).click();
   await expect(editor).toHaveValue(/SELECT "score"/);
-  await sql.getByText("Graphical ER diagram", { exact: true }).first().click();
-  await expect(sql.getByRole("img", { name: "Table relationships diagram" })).toBeVisible();
+  await ide.getByText("Graphical ER diagram", { exact: true }).click();
+  await expect(ide.getByRole("img", { name: "Table relationships diagram" })).toBeVisible();
   await editor.fill("SELECT COUNT(*) FROM students;");
   await run.click();
   await expect(sql.locator("pre")).toContainText("3");
-  await sql.getByText("Profiler, tests and debugging", { exact: true }).first().click();
-  await sql.getByLabel("Expected scalar value").fill("3");
-  await sql.getByRole("button", { name: "Assert last result" }).click();
-  await expect(sql.getByText("PASS: scalar matched")).toBeVisible();
-  await sql.getByText("Migration and script revisions", { exact: true }).first().click();
-  await sql.getByRole("button", { name: "Checkpoint script" }).click();
-  await expect(sql.getByRole("button", { name: "Export revision history" })).toBeEnabled();
+  await ide.getByText("Profiler, tests and debugging", { exact: true }).click();
+  await ide.getByLabel("Expected scalar value").fill("3");
+  await ide.getByRole("button", { name: "Assert last result" }).click();
+  await expect(ide.getByText("PASS: scalar matched")).toBeVisible();
+  await ide.getByText("Migration and script revisions", { exact: true }).click();
+  await ide.getByRole("button", { name: "Checkpoint script" }).click();
+  await expect(ide.getByRole("button", { name: "Export revision history" })).toBeEnabled();
 });
