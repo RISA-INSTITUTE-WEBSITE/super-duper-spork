@@ -93,7 +93,9 @@ test("SQL studio exposes schema, query plans, CSV and native engines", async ({
   await expect(sql.getByRole("button", { name: "Run native SQL" })).toBeDisabled();
 });
 
-test("SQL IDE generates queries, schema diagrams and validates results", async ({ page }) => {
+test("SQL IDE generates queries, schema diagrams and validates results", async ({
+  page,
+}) => {
   test.setTimeout(420_000);
   await setLabSession(page, "admin");
   await page.goto("/workspace");
@@ -114,7 +116,9 @@ test("SQL IDE generates queries, schema diagrams and validates results", async (
   await ide.getByRole("button", { name: "Generate SELECT", exact: true }).click();
   await expect(editor).toHaveValue(/SELECT "score"/);
   await ide.getByText("Graphical ER diagram", { exact: true }).click();
-  await expect(ide.getByRole("img", { name: "Table relationships diagram" })).toBeVisible();
+  await expect(
+    ide.getByRole("img", { name: "Table relationships diagram" }),
+  ).toBeVisible();
   await editor.fill("SELECT COUNT(*) FROM students;");
   await run.click();
   await expect(sql.locator("pre")).toContainText("3");
@@ -124,5 +128,7 @@ test("SQL IDE generates queries, schema diagrams and validates results", async (
   await expect(ide.getByText("PASS: scalar matched")).toBeVisible();
   await ide.getByText("Migration and script revisions", { exact: true }).click();
   await ide.getByRole("button", { name: "Checkpoint script" }).click();
-  await expect(ide.getByRole("button", { name: "Export revision history" })).toBeEnabled();
+  await expect(
+    ide.getByRole("button", { name: "Export revision history" }),
+  ).toBeEnabled();
 });
