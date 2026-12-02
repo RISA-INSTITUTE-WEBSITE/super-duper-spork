@@ -54,7 +54,8 @@ engine on a private Unix socket, using a restricted practice database role.
 No credentials or institutional data are copied into the snapshot. Each
 session uses a persistent database-driver connection via a private Unix socket.
 BEGIN, COMMIT and ROLLBACK span separate runs. The existing 10-second command
-timeout and 24 KB output cap apply. Native logical dumps are limited to 16 KB.
+timeout and 24 KB output cap apply. Native logical dumps are limited to 64 KB
+with a compressed transport cap.
 Restore builds a fresh database with a separate restricted role, then switches
 the broker connection only after successful execution and a clean reconnect.
 Failed restores preserve the original connection and database. Retired generated
@@ -77,9 +78,9 @@ a snapshot with deny-all networking. Both supported create/insert/query
 across client invocations and denied creation of privileged users. No
 database TCP listeners were exposed. The test VM was stopped.
 
-A refreshed clean runtime snapshot is configured for the feature-branch preview
-and production. Its recorded expiry is 31 December 2026 at 22:49 UTC
-(1 January 2027 00:49 SAST); refresh and patch before expiry. Actual authenticated
+The driver-enabled snapshot is configured for the feature-branch preview and
+production. See the runtime manifest and verify provider expiry before renewal;
+refresh and patch before expiry. Actual authenticated
 website acceptance remains pending. Migration 20261201225100 was applied to the
 RISA Supabase project after isolated ownership and capacity tests passed.
 Anonymous reads and reservation calls are denied; backup rows enforce owner and
@@ -93,14 +94,13 @@ before merge.
 
 Migration 20261201231026 adds named engine/slot projects and copies legacy SQLite
 backups into slot one without deleting them. RLS denies anonymous, learner and
-cross-owner access. The database constrains each engine to ten slots and each
-stored dump to 16 KB; SQLite's runtime transport is limited to 8 KB.
+cross-owner access. Each engine has ten slots. The revision migration expands
+native storage to 64 KB; SQLite's runtime transport is limited to 8 KB.
 
 Both real engines passed isolated broker tests for separate-command transactions,
 backup/restore, failed restore preservation, removal of unrelated tables, and
 repeated restores with deny-all networking. The driver-enabled snapshot is
-configured for the feature preview; production must use that snapshot before
-merging this release. Snapshot renewal and authenticated website acceptance
+configured for the feature preview and production. Snapshot renewal and authenticated website acceptance
 remain required. SQL dumps are not executed in Supabase.
 
 ## SQL-13–24: database development workspace
@@ -128,7 +128,8 @@ slot, with owner-only read access and no direct revision writes. Deleting the
 project cascades to its revisions. Script checkpoints are in-session and
 exportable as JSON. Native dump storage increases to 64,000 UTF-8 bytes via
 gzip with a 17,000-byte compressed transport cap; incompressible projects may
-hit the cap earlier. SQLite remains limited to 8,000 UTF-8 bytes. Migration 20261202233621 was applied to production after integration tests passed.
+hit the cap earlier. SQLite remains limited to 8,000 UTF-8 bytes. Migration
+20261202233621 was applied to production after integration tests passed.
 
 A weekly scheduled workflow rehearses freshly patched distro runtimes and
 checks the last verified snapshot expiration in the committed manifest. It
