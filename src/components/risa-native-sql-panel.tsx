@@ -189,6 +189,16 @@ export function NativeSqlPanel() {
           setBusy={setBusy}
           onOutput={setOutput}
         />
+        <NativeResults busy={busy} output={output} />
+      </div>
+    </details>
+  );
+}
+
+function NativeResults({ busy, output }: { busy: boolean; output: string }) {
+  const response = parseSqlResponse(output);
+  return (
+    <>
         <div
           role="status"
           aria-label="Native SQL output"
@@ -203,7 +213,6 @@ export function NativeSqlPanel() {
         {response?.results.map((result, index) =>
           result.columns ? <SqlResultTable key={output + index} result={result} /> : null,
         )}
-      </div>
-    </details>
+    </>
   );
 }
