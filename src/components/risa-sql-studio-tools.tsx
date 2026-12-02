@@ -113,7 +113,7 @@ export function SqlEditor({
             key={word}
             type="button"
             className={sqlButton}
-            onClick={() => onChange(completeSql(source, cursor, word, engine))}
+            onClick={() => onChange(completeSql(source, cursor, { word, engine }))}
           >
             {word}
           </button>
