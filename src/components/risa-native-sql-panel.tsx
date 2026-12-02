@@ -202,20 +202,20 @@ function NativeResults({ busy, output }: { busy: boolean; output: string }) {
   const response = parseSqlResponse(output);
   return (
     <>
-        <div
-          role="status"
-          aria-label="Native SQL output"
-          className="min-h-16 whitespace-pre-wrap break-words rounded-xl bg-slate-950 p-3 font-mono text-xs text-green-200"
-        >
-          {busy
-            ? "Working…"
-            : response
-              ? response.results.map(sqlResultText).join("\n\n")
-              : output || "Start a database session first."}
-        </div>
-        {response?.results.map((result, index) =>
-          result.columns ? <SqlResultTable key={output + index} result={result} /> : null,
-        )}
+      <div
+        role="status"
+        aria-label="Native SQL output"
+        className="min-h-16 whitespace-pre-wrap break-words rounded-xl bg-slate-950 p-3 font-mono text-xs text-green-200"
+      >
+        {busy
+          ? "Working…"
+          : response
+            ? response.results.map(sqlResultText).join("\n\n")
+            : output || "Start a database session first."}
+      </div>
+      {response?.results.map((result, index) =>
+        result.columns ? <SqlResultTable key={output + index} result={result} /> : null,
+      )}
     </>
   );
 }
