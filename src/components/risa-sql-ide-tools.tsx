@@ -36,7 +36,7 @@ function ColumnSelect({
   return (
     <label className="text-xs">
       {label}
-      <select
+      <select aria-label={label}
         className={fieldClass}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -74,7 +74,7 @@ function QueryBuilder({
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         <label className="text-xs">
           Table
-          <select
+          <select aria-label="Table"
             className={fieldClass}
             value={table}
             onChange={(e) => {
@@ -180,7 +180,9 @@ function SchemaDiagram({ schema }: { schema: SqlTable[] }) {
           {tables.flatMap((table, i) =>
             table.foreign.map(([, target], j) => {
               const k = tables.findIndex((item) => item.name === target);
-              if (k < 0) return null;
+              if (k < 0) {
+                return null;
+              }
               const a = positions[i],
                 z = positions[k];
               return (
@@ -379,8 +381,10 @@ function ScriptTools({
           className={sqlButton}
           type="button"
           onClick={() => {
-            const sql = migrationScript(id, source, direction, engine);
-            if (sql) onSource(sql);
+            const sql = migrationScript(id, source, { direction, engine });
+            if (sql) {
+              onSource(sql);
+            }
           }}
         >
           Generate migration from editor
