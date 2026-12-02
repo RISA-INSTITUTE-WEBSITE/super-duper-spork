@@ -9,23 +9,6 @@ import { RisaProgrammeCards } from "@/components/risa-programme-cards";
 import { getPublicRisaCourses } from "@/lib/risa-course-admin";
 import { getRisaProgrammes } from "@/lib/risa-programmes";
 
-function ArrowIcon({ diagonal = false }: { diagonal?: boolean }) {
-  return (
-    <svg
-      aria-hidden="true"
-      className="size-4 shrink-0"
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {diagonal ? <path d="M6 18 18 6M8 6h10v10" /> : <path d="M4 12h16m-7-7 7 7-7 7" />}
-    </svg>
-  );
-}
-
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
@@ -58,17 +41,15 @@ export default async function HomePage() {
             <div className="mt-9 flex flex-wrap gap-3">
               <Link
                 href="/programmes"
-                className="inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#155DFC] px-6 py-3 text-sm font-bold text-white shadow-[0_8px_24px_rgba(21,93,252,0.2)] transition hover:bg-[#154cbe] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#155DFC]"
+                className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#155DFC] px-6 py-3 text-sm font-bold text-white shadow-[0_8px_24px_rgba(21,93,252,0.2)] transition hover:bg-[#154cbe] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#155DFC]"
               >
                 Explore courses
-                <ArrowIcon />
               </Link>
               <Link
                 href="/about"
-                className="inline-flex min-h-12 items-center justify-center gap-3 rounded-xl border border-white/90 bg-white/70 px-6 py-3 text-sm font-semibold text-[#204472] shadow-sm backdrop-blur-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#155DFC]"
+                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/90 bg-white/70 px-6 py-3 text-sm font-semibold text-[#204472] shadow-sm backdrop-blur-md transition hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#155DFC]"
               >
                 Discover RISA
-                <ArrowIcon diagonal />
               </Link>
             </div>
             <div className="mt-12 grid gap-5 border-t border-white/75 pt-7 text-sm text-[#516b8b] sm:grid-cols-3 sm:gap-6">
