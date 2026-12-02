@@ -128,8 +128,7 @@ slot, with owner-only read access and no direct revision writes. Deleting the
 project cascades to its revisions. Script checkpoints are in-session and
 exportable as JSON. Native dump storage increases to 64,000 UTF-8 bytes via
 gzip with a 17,000-byte compressed transport cap; incompressible projects may
-hit the cap earlier. SQLite remains limited to 8,000 UTF-8 bytes. New migration
-20261202020000 is staged for integration and has not been applied to production.
+hit the cap earlier. SQLite remains limited to 8,000 UTF-8 bytes. Migration 20261202233621 was applied to production after integration tests passed.
 
 A weekly scheduled workflow rehearses freshly patched distro runtimes and
 checks the last verified snapshot expiration in the committed manifest. It
