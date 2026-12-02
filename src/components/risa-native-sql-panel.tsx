@@ -23,6 +23,7 @@ export function NativeSqlPanel() {
   const [busy, setBusy] = useState(false);
   const [schema, setSchema] = useState<SqlTable[]>([]);
   const response = parseSqlResponse(output);
+  const canRun = Boolean(session) && !busy && Boolean(source.trim());
 
   useEffect(() => {
     if (!session) {
@@ -65,7 +66,9 @@ export function NativeSqlPanel() {
       const result = await runNativeSql(engine, session.session, query);
       const next = "error" in result ? (result.error ?? "Query failed.") : result.output;
       const parsed = parseSqlResponse(next);
-      if (parsed?.schemaFresh) setSchema(parsed.schema);
+      if (parsed?.schemaFresh) {
+        setSchema(parsed.schema);
+      }
       setOutput(next);
     } catch {
       setOutput("Database request failed.");
@@ -160,7 +163,7 @@ export function NativeSqlPanel() {
         <button
           type="button"
           className={sqlButton}
-          disabled={busy || !session || !source.trim()}
+          disabled={!canRun}
           onClick={() => void run()}
         >
           Run native SQL
