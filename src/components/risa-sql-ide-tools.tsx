@@ -36,7 +36,8 @@ function ColumnSelect({
   return (
     <label className="text-xs">
       {label}
-      <select aria-label={label}
+      <select
+        aria-label={label}
         className={fieldClass}
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -74,7 +75,8 @@ function QueryBuilder({
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         <label className="text-xs">
           Table
-          <select aria-label="Table"
+          <select
+            aria-label="Table"
             className={fieldClass}
             value={table}
             onChange={(e) => {
