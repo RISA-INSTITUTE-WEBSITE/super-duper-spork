@@ -27,8 +27,8 @@ describe("database IDE generators", () => {
     expect(checkScalar([{columns:["count"],rows:[["3"]]}],"3")).toBe(true);
     expect(checkScalar([{columns:["count"],rows:[["3"]],clipped:true}],"3")).toBe(false);
     expect(checkScalar([{message:"SQL error"}],"3")).toBe(false);
-    expect(migrationScript("001","CREATE TABLE demo(id INT)","up","sqlite")).toContain("INSERT INTO risa_migrations");
-    expect(migrationScript("001","DROP TABLE demo","down","mysql")).not.toContain("BEGIN;");
-    expect(migrationScript("bad'","SELECT 1","up","sqlite")).toBe("");
+    expect(migrationScript("001","CREATE TABLE demo(id INT)",{ direction: "up", engine: "sqlite" })).toContain("INSERT INTO risa_migrations");
+    expect(migrationScript("001","DROP TABLE demo",{ direction: "down", engine: "mysql" })).not.toContain("BEGIN;");
+    expect(migrationScript("bad'","SELECT 1",{ direction: "up", engine: "sqlite" })).toBe("");
   });
 });
