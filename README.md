@@ -5,7 +5,7 @@ education. This repository contains the institute's public website, learning
 management, academic administration, assessment infrastructure and practical
 computing environments.
 
-**Status (1 December 2026):** Active development with implemented academic
+**Status (5 December 2026):** Active development with implemented academic
 workflows and a hosted deployment. Institutional launch readiness, formal
 academic policies and live-account acceptance remain separate from code
 completion. Proposed pathways are not confirmed qualifications or claims of
@@ -37,6 +37,11 @@ configuration.
 - **Practical computing:** Python Studio and administrator-only isolated Linux
   and PowerShell labs, including native shell interaction, script editing and
   PowerShell debugging, project backup and Git workflows.
+- **SQL Studio:** SQLite, PostgreSQL and MySQL practice databases, schema
+  exploration, visual query generation, relationship diagrams, profiling,
+  persistent native transactions and staged restores. Private cloud projects
+  support ten slots per engine and five previous revisions per slot. See
+  [SQL Studio documentation](docs/sql-terminal.md) for runtime limits.
 - **Operational controls:** atomic lab reservations, bounded runtime responses,
   selected database audit triggers and a public liveness endpoint.
 
@@ -56,21 +61,23 @@ by the marking system. Reassessment execution and grade substitution, formal
 grading policies, academic credits and qualification certification remain
 future work. No pass threshold is assumed.
 
-### Pending integration
-
-At the date of this revision, these pull requests are open and their reported
-GitHub workflow and Vercel checks have passed:
+### Integrated releases and acceptance
 
 - [PR #123](https://github.com/RISA-INSTITUTE-WEBSITE/super-duper-spork/pull/123):
-  RAAMS-16–19, private printable academic records, independently approved
-  appeal amendments and submission integrity receipts. These records are not
-  certified transcripts; receipts are not proof of authorship.
+  [RAAMS-16–19](docs/quality/RAAMS-16-19.md), private printable academic
+  records, independently approved appeal amendments and submission integrity
+  receipts. Records are not certified transcripts; receipts are not proof of
+  authorship.
 - [PR #124](https://github.com/RISA-INSTITUTE-WEBSITE/super-duper-spork/pull/124):
   terminal usability, output search, export, adaptive polling and mobile input.
+- [PR #126](https://github.com/RISA-INSTITUTE-WEBSITE/super-duper-spork/pull/126)
+  and [PR #127](https://github.com/RISA-INSTITUTE-WEBSITE/super-duper-spork/pull/127):
+  SQL Studio, persistence and database IDE (SQL-01–24).
 
-PR #123 reports that its additive database migration has been applied. Follow
-its release instructions: do not create new assessments until the compatible
-submission UI is deployed. Existing assessments retain compatibility.
+These releases are merged. The latest SQL Studio production deployment is
+reported ready, and its database migrations and runtime configuration are
+in place. Authenticated production acceptance remains unverified. Runtime
+maintenance rehearsals do not automatically rotate production snapshots.
 
 ## Technology
 
