@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { requireAdminSession } from "@/lib/risa-staff-session";
-import { changeRisaPassword, discardPendingAuthenticator, getStudentIdentity, signInStudentWithAuth, revokeStudentSession, enrollRisaAuthenticator, listRisaAuthFactors, revokeRisaAllSessions, verifyRisaAuthenticator } from "@/lib/student-auth-api";
+import { changeRisaPassword, discardPendingAuthenticator, getStudentIdentity, signInStudentWithAuth, revokeRisaProofSession, enrollRisaAuthenticator, listRisaAuthFactors, revokeRisaAllSessions, verifyRisaAuthenticator } from "@/lib/student-auth-api";
 import { clearStudentSession, saveStudentSession } from "@/lib/student-session";
 import { verifiedTokenAssurance } from "@/lib/risa-operational-readiness";
 
@@ -95,15 +95,15 @@ export async function rotateAdminPassword(form: FormData) {
     redirect("/admin/operations?error=password");
   }
   const verified = await getStudentIdentity(proof.access_token);
-  if (verified?.id !== identity.id) {
+  const proofRevoked = await revokeRisaProofSession(proof.access_token);
+  if (verified?.id !== identity.id || !proofRevoked) {
     redirect("/admin/operations?error=password");
   }
-  // Revoke just the proof session after the password operation. The original
-  // bearer preserves any provider-verified second factor.
+  // The original bearer preserves any provider-verified second factor.
   if (!(await changeRisaPassword(token, input.password))) {
     redirect("/admin/operations?error=password");
   }
-  await revokeStudentSession(token);
+  const revoked = await revokeRisaAllSessions(token);
   await clearStudentSession();
-  redirect("/students/login?status=signed-out");
+  redirect(revoked ? "/students/login?status=signed-out" : "/students/login?status=password-changed-review-sessions");
 }
