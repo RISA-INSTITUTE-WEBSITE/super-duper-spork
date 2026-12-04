@@ -387,7 +387,9 @@ export type RisaAuthFactor = {
   name: string;
 };
 
-export async function listRisaAuthFactors(token: string): Promise<RisaAuthFactor[] | null> {
+export async function listRisaAuthFactors(
+  token: string,
+): Promise<RisaAuthFactor[] | null> {
   const response = await requestAuth({ path: "/user", method: "GET", bearer: token });
   if (!response?.ok) {
     return null;
@@ -401,10 +403,23 @@ export async function listRisaAuthFactors(token: string): Promise<RisaAuthFactor
     if (!Array.isArray(factors)) {
       return null;
     }
-    return factors.filter((item) => item && /^[0-9a-f-]{36}$/i.test(item.id) &&
-      typeof item.factor_type === "string" && typeof item.status === "string")
-      .map((item) => ({ id: item.id, type: item.factor_type, status: item.status,
-        name: typeof item.friendly_name === "string" ? item.friendly_name.slice(0,80) : "Authenticator" }));
+    return factors
+      .filter(
+        (item) =>
+          item &&
+          /^[0-9a-f-]{36}$/i.test(item.id) &&
+          typeof item.factor_type === "string" &&
+          typeof item.status === "string",
+      )
+      .map((item) => ({
+        id: item.id,
+        type: item.factor_type,
+        status: item.status,
+        name:
+          typeof item.friendly_name === "string"
+            ? item.friendly_name.slice(0, 80)
+            : "Authenticator",
+      }));
   } catch {
     return null;
   }
@@ -412,7 +427,9 @@ export async function listRisaAuthFactors(token: string): Promise<RisaAuthFactor
 
 export async function enrollRisaAuthenticator(token: string) {
   const response = await requestAuth({
-    path: "/factors", method: "POST", bearer: token,
+    path: "/factors",
+    method: "POST",
+    bearer: token,
     body: { factor_type: "totp" },
   });
   if (!response?.ok) {
@@ -420,7 +437,8 @@ export async function enrollRisaAuthenticator(token: string) {
   }
   try {
     const data = await response.json();
-    return /^[0-9a-f-]{36}$/i.test(data.id) && /^[A-Z2-7]{16,128}$/i.test(data.totp?.secret)
+    return /^[0-9a-f-]{36}$/i.test(data.id) &&
+      /^[A-Z2-7]{16,128}$/i.test(data.totp?.secret)
       ? { id: String(data.id), secret: String(data.totp.secret) }
       : null;
   } catch {
@@ -428,12 +446,21 @@ export async function enrollRisaAuthenticator(token: string) {
   }
 }
 
-export async function verifyRisaAuthenticator(token: string, factor: string, code: string) {
+export async function verifyRisaAuthenticator(
+  token: string,
+  factor: string,
+  code: string,
+) {
   if (!/^[0-9a-f-]{36}$/i.test(factor) || !/^\d{6}$/.test(code)) {
     return null;
   }
   const path = "/factors/" + factor;
-  const challenge = await requestAuth({ path: path + "/challenge", method: "POST", bearer: token, body: {} });
+  const challenge = await requestAuth({
+    path: path + "/challenge",
+    method: "POST",
+    bearer: token,
+    body: {},
+  });
   if (!challenge?.ok) {
     return null;
   }
@@ -442,30 +469,49 @@ export async function verifyRisaAuthenticator(token: string, factor: string, cod
     if (!/^[0-9a-f-]{36}$/i.test(data.id)) {
       return null;
     }
-    return parseSession(await requestAuth({
-      path: path + "/verify", method: "POST", bearer: token,
-      body: { challenge_id: data.id, code },
-    }));
+    return parseSession(
+      await requestAuth({
+        path: path + "/verify",
+        method: "POST",
+        bearer: token,
+        body: { challenge_id: data.id, code },
+      }),
+    );
   } catch {
     return null;
   }
 }
 
 export async function revokeRisaAllSessions(token: string): Promise<boolean> {
-  const response = await requestAuth({ path: "/logout?scope=global", method: "POST", bearer: token });
+  const response = await requestAuth({
+    path: "/logout?scope=global",
+    method: "POST",
+    bearer: token,
+  });
   return response?.ok === true;
 }
 
 /** Password change uses the verified current bearer, not editable user metadata. */
-export async function changeRisaPassword(token: string, password: string): Promise<boolean> {
+export async function changeRisaPassword(
+  token: string,
+  password: string,
+): Promise<boolean> {
   if (typeof password !== "string" || password.length < 12 || password.length > 128) {
     return false;
   }
-  const response = await requestAuth({ path: "/user", method: "PUT", bearer: token, body: { password } });
+  const response = await requestAuth({
+    path: "/user",
+    method: "PUT",
+    bearer: token,
+    body: { password },
+  });
   return response?.ok === true;
 }
 
-export async function discardPendingAuthenticator(token: string, factor: string): Promise<boolean> {
+export async function discardPendingAuthenticator(
+  token: string,
+  factor: string,
+): Promise<boolean> {
   if (!/^[0-9a-f-]{36}$/i.test(factor)) {
     return false;
   }
@@ -473,11 +519,19 @@ export async function discardPendingAuthenticator(token: string, factor: string)
   if (!factors?.some((item) => item.id === factor && item.status === "unverified")) {
     return false;
   }
-  const response = await requestAuth({ path: "/factors/" + factor, method: "DELETE", bearer: token });
+  const response = await requestAuth({
+    path: "/factors/" + factor,
+    method: "DELETE",
+    bearer: token,
+  });
   return response?.ok === true;
 }
 
 export async function revokeRisaProofSession(token: string): Promise<boolean> {
-  const response = await requestAuth({ path: "/logout?scope=local", method: "POST", bearer: token });
+  const response = await requestAuth({
+    path: "/logout?scope=local",
+    method: "POST",
+    bearer: token,
+  });
   return response?.ok === true;
 }
