@@ -23,7 +23,18 @@ function policyDirectives(csp) {
   );
 }
 
+function checkWorkerRestriction(headers, path) {
+  const worker = policyDirectives(headers.get("content-security-policy") ?? "").get(
+    "worker-src",
+  );
+  check(
+    worker?.length === 1 && worker[0] === "'none'",
+    path + " must explicitly prohibit workers outside the interpreter sandbox",
+  );
+}
+
 const homepage = await page("/");
+checkWorkerRestriction(homepage.headers, "/");
 const homepagePolicy = homepage.headers.get("content-security-policy") ?? "";
 const directives = policyDirectives(homepagePolicy);
 const script = directives.get("script-src") ?? [];
@@ -85,6 +96,9 @@ check(
 );
 
 const programmes = await page("/programmes");
+checkWorkerRestriction(programmes.headers, "/programmes");
+const contact = await page("/contact");
+checkWorkerRestriction(contact.headers, "/contact");
 check(
   programmes.headers.get("cross-origin-embedder-policy") === "credentialless",
   "Course catalogue must permit credentialless external public images",
@@ -115,6 +129,7 @@ check(
 );
 
 const login = await page("/students/login");
+checkWorkerRestriction(login.headers, "/students/login");
 check(
   login.headers.get("cross-origin-embedder-policy") === "require-corp",
   "Auth pages must retain their strict COEP policy",
@@ -123,6 +138,7 @@ check(
 for (const path of ["/robots.txt", "/sitemap.xml"]) {
   const response = await fetch(base + path);
   check([200, 404].includes(response.status), path + " returned an unexpected status");
+  checkWorkerRestriction(response.headers, path);
   const fallback = policyDirectives(
     response.headers.get("content-security-policy") ?? "",
   );

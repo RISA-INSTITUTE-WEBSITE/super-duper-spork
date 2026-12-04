@@ -169,6 +169,7 @@ test("Python sandbox is narrowly scoped and has no application connectivity", as
   expect(response.ok()).toBeTruthy();
   const policy = response.headers()["content-security-policy"];
   expect(policy).toContain("sandbox allow-scripts");
+  expect(policy).toContain("worker-src blob:");
   expect(policy).not.toContain("allow-same-origin");
   expect(policy).toContain("frame-ancestors 'self'");
   expect(policy).toContain("'wasm-unsafe-eval'");
@@ -177,6 +178,7 @@ test("Python sandbox is narrowly scoped and has no application connectivity", as
   expect(policy).not.toContain("connect-src 'self'");
   const normal = await page.request.get("/workspace");
   expect(normal.headers()["content-security-policy"]).not.toContain("'wasm-unsafe-eval'");
+  expect(normal.headers()["content-security-policy"]).toContain("worker-src 'none'");
 });
 
 test("library manager installs compatible packages without overwriting editor", async ({

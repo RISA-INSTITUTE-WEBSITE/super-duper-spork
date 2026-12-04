@@ -28,6 +28,7 @@ describe("RISA strict Content Security Policy", () => {
     expect(csp).toContain(`script-src 'self' 'nonce-${first}' 'strict-dynamic'`);
     expect(csp).toContain(`style-src 'self' 'nonce-${first}'`);
     expect(csp).toContain("script-src-attr 'none'");
+    expect(csp).toContain("worker-src 'none'");
     expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");
     expect(csp).not.toContain("style-src 'self' 'unsafe-inline'");
   });
@@ -38,6 +39,7 @@ describe("RISA strict Content Security Policy", () => {
     expect(csp).toContain("style-src 'self'");
     expect(csp).not.toContain("unsafe-eval");
     expect(csp).not.toContain("nonce-");
+    expect(csp).toContain("worker-src 'none'");
   });
 
   it("permits only the image origins used by the website", () => {
