@@ -52,6 +52,8 @@ export function contentSecurityPolicy(nonce?: string): string {
     "style-src-attr 'unsafe-inline'",
     script + developmentEval,
     "script-src-attr 'none'",
+    // Browser workers belong to the separately sandboxed interpreter frame.
+    "worker-src 'none'",
     "font-src 'self' data:",
     "connect-src 'self'",
   ].join("; ");
