@@ -80,6 +80,18 @@ function validPasswordChange(form: FormData) {
   return { current, password };
 }
 
+async function verifyCurrentPassword(identity: { id: string; email: string }, password: string) {
+  const proof = await signInStudentWithAuth(identity.email, password);
+  if (!proof) {
+    redirect("/admin/operations?error=password");
+  }
+  const verified = await getStudentIdentity(proof.access_token);
+  const proofRevoked = await revokeRisaProofSession(proof.access_token);
+  if (verified?.id !== identity.id || !proofRevoked) {
+    redirect("/admin/operations?error=password");
+  }
+}
+
 export async function rotateAdminPassword(form: FormData) {
   const { token, identity } = await requireAdminSession();
   const input = validPasswordChange(form);
@@ -90,15 +102,7 @@ export async function rotateAdminPassword(form: FormData) {
   if (factors.some((factor) => factor.status === "verified") && verifiedTokenAssurance(token, identity.id) !== "aal2") {
     redirect("/admin/operations?error=verification");
   }
-  const proof = await signInStudentWithAuth(identity.email, input.current);
-  if (!proof) {
-    redirect("/admin/operations?error=password");
-  }
-  const verified = await getStudentIdentity(proof.access_token);
-  const proofRevoked = await revokeRisaProofSession(proof.access_token);
-  if (verified?.id !== identity.id || !proofRevoked) {
-    redirect("/admin/operations?error=password");
-  }
+  await verifyCurrentPassword(identity, input.current);
   // The original bearer preserves any provider-verified second factor.
   if (!(await changeRisaPassword(token, input.password))) {
     redirect("/admin/operations?error=password");
