@@ -16,6 +16,26 @@ export const metadata: Metadata = {
 const inputClass =
   "mt-2 min-h-12 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-900 outline-none placeholder:text-slate-400 focus-visible:border-[#286518] focus-visible:ring-2 focus-visible:ring-[#78eb29]/30";
 
+function LoginStatus({ status }: { status?: string }) {
+  return (
+    <>
+          {status === "password-changed-review-sessions" && (
+            <p role="status" className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              Password changed. Sign in again and review other sessions; global revocation could not be confirmed.
+            </p>
+          )}
+          {status === "signed-out" && (
+            <p
+              role="status"
+              className="mt-6 rounded-xl bg-[#eefce5] p-4 text-sm text-[#286518]"
+            >
+              You have signed out.
+            </p>
+          )}
+    </>
+  );
+}
+
 export default async function StudentLoginPage({
   searchParams,
 }: {
@@ -71,19 +91,7 @@ export default async function StudentLoginPage({
                       : "Unable to sign in. Check your credentials and try again."}
             </p>
           )}
-          {status === "password-changed-review-sessions" && (
-            <p role="status" className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-              Password changed. Sign in again and review other sessions; global revocation could not be confirmed.
-            </p>
-          )}
-          {status === "signed-out" && (
-            <p
-              role="status"
-              className="mt-6 rounded-xl bg-[#eefce5] p-4 text-sm text-[#286518]"
-            >
-              You have signed out.
-            </p>
-          )}
+          <LoginStatus status={status} />
 
           <form
             id="risa-student-login-form"
