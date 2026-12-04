@@ -3,14 +3,21 @@ import { requestStudentBackend } from "./student-auth-api";
 export type AssuranceLevel = "aal1" | "aal2" | "unknown";
 
 /** Only call after the provider has verified the exact bearer and identity. */
-export function verifiedTokenAssurance(token: string, verifiedUserId: string): AssuranceLevel {
+export function verifiedTokenAssurance(
+  token: string,
+  verifiedUserId: string,
+): AssuranceLevel {
   try {
     const parts = token.split(".");
     if (parts.length !== 3) {
       return "unknown";
     }
     const claims = JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
-    if (claims.sub !== verifiedUserId || typeof claims.exp !== "number" || claims.exp <= Date.now() / 1000) {
+    if (
+      claims.sub !== verifiedUserId ||
+      typeof claims.exp !== "number" ||
+      claims.exp <= Date.now() / 1000
+    ) {
       return "unknown";
     }
     return claims.aal === "aal2" ? "aal2" : "aal1";
@@ -34,16 +41,23 @@ function isAuditEvent(value: unknown): value is AuditEvent {
     return false;
   }
   const row = value as Partial<AuditEvent>;
-  return Number.isSafeInteger(row.id) && typeof row.occurred_at === "string" &&
-    typeof row.actor_id === "string" && typeof row.resource === "string" &&
-    ["INSERT", "UPDATE", "DELETE"].includes(row.operation ?? "");
+  return (
+    Number.isSafeInteger(row.id) &&
+    typeof row.occurred_at === "string" &&
+    typeof row.actor_id === "string" &&
+    typeof row.resource === "string" &&
+    ["INSERT", "UPDATE", "DELETE"].includes(row.operation ?? "")
+  );
 }
 
 /** Never fetch resource_keys, which may include learner identifiers. */
 export async function readAdminAudit(token: string, before?: string) {
   const cursor = before && /^[1-9]\d{0,14}$/.test(before) ? "&id=lt." + before : "";
-  const response = await requestStudentBackend(token,
-    "/rest/v1/risa_admin_audit_events?select=id,occurred_at,actor_id,resource,operation&order=id.desc&limit=51" + cursor);
+  const response = await requestStudentBackend(
+    token,
+    "/rest/v1/risa_admin_audit_events?select=id,occurred_at,actor_id,resource,operation&order=id.desc&limit=51" +
+      cursor,
+  );
   if (!response?.ok) {
     return null;
   }
@@ -52,7 +66,10 @@ export async function readAdminAudit(token: string, before?: string) {
     if (!Array.isArray(rows) || !rows.every(isAuditEvent)) {
       return null;
     }
-    return { events: rows.slice(0, 50), next: rows.length > 50 ? String(rows[49].id) : null };
+    return {
+      events: rows.slice(0, 50),
+      next: rows.length > 50 ? String(rows[49].id) : null,
+    };
   } catch {
     return null;
   }
