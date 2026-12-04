@@ -455,3 +455,24 @@ export async function revokeRisaAllSessions(token: string): Promise<boolean> {
   const response = await requestAuth({ path: "/logout?scope=global", method: "POST", bearer: token });
   return response?.ok === true;
 }
+
+/** Password change uses the verified current bearer, not editable user metadata. */
+export async function changeRisaPassword(token: string, password: string): Promise<boolean> {
+  if (typeof password !== "string" || password.length < 12 || password.length > 128) {
+    return false;
+  }
+  const response = await requestAuth({ path: "/user", method: "PUT", bearer: token, body: { password } });
+  return response?.ok === true;
+}
+
+export async function discardPendingAuthenticator(token: string, factor: string): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(factor)) {
+    return false;
+  }
+  const factors = await listRisaAuthFactors(token);
+  if (!factors?.some((item) => item.id === factor && item.status === "unverified")) {
+    return false;
+  }
+  const response = await requestAuth({ path: "/factors/" + factor, method: "DELETE", bearer: token });
+  return response?.ok === true;
+}
