@@ -83,7 +83,7 @@ export function isStudentAuthConfigured(): boolean {
 
 type AuthRequestOptions = {
   path: string;
-  method: "GET" | "POST" | "PUT";
+  method: "GET" | "POST" | "PUT" | "DELETE";
   body?: Record<string, unknown>;
   bearer?: string;
 };
@@ -378,4 +378,80 @@ export async function requestPublicCourseCatalogue(
   } catch {
     return null;
   }
+}
+
+export type RisaAuthFactor = {
+  id: string;
+  type: string;
+  status: string;
+  name: string;
+};
+
+export async function listRisaAuthFactors(token: string): Promise<RisaAuthFactor[] | null> {
+  const response = await requestAuth({ path: "/user", method: "GET", bearer: token });
+  if (!response?.ok) {
+    return null;
+  }
+  try {
+    const data = await response.json();
+    if (!data || typeof data !== "object") {
+      return null;
+    }
+    const factors: unknown = data.factors ?? [];
+    if (!Array.isArray(factors)) {
+      return null;
+    }
+    return factors.filter((item) => item && /^[0-9a-f-]{36}$/i.test(item.id) &&
+      typeof item.factor_type === "string" && typeof item.status === "string")
+      .map((item) => ({ id: item.id, type: item.factor_type, status: item.status,
+        name: typeof item.friendly_name === "string" ? item.friendly_name.slice(0,80) : "Authenticator" }));
+  } catch {
+    return null;
+  }
+}
+
+export async function enrollRisaAuthenticator(token: string) {
+  const response = await requestAuth({
+    path: "/factors", method: "POST", bearer: token,
+    body: { factor_type: "totp" },
+  });
+  if (!response?.ok) {
+    return null;
+  }
+  try {
+    const data = await response.json();
+    return /^[0-9a-f-]{36}$/i.test(data.id) && /^[A-Z2-7]{16,128}$/i.test(data.totp?.secret)
+      ? { id: String(data.id), secret: String(data.totp.secret) }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function verifyRisaAuthenticator(token: string, factor: string, code: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(factor) || !/^\d{6}$/.test(code)) {
+    return null;
+  }
+  const path = "/factors/" + factor;
+  const challenge = await requestAuth({ path: path + "/challenge", method: "POST", bearer: token, body: {} });
+  if (!challenge?.ok) {
+    return null;
+  }
+  try {
+    const data = await challenge.json();
+    if (!/^[0-9a-f-]{36}$/i.test(data.id)) {
+      return null;
+    }
+    return parseSession(await requestAuth({
+      path: path + "/verify", method: "POST", bearer: token,
+      body: { challenge_id: data.id, code },
+    }));
+  } catch {
+    return null;
+  }
+}
+
+export async function revokeRisaAllSessions(token: string): Promise<boolean> {
+  const response = await requestAuth({ path: "/logout?scope=global", method: "POST", bearer: token });
+  return response?.ok === true;
 }
