@@ -476,3 +476,8 @@ export async function discardPendingAuthenticator(token: string, factor: string)
   const response = await requestAuth({ path: "/factors/" + factor, method: "DELETE", bearer: token });
   return response?.ok === true;
 }
+
+export async function revokeRisaProofSession(token: string): Promise<boolean> {
+  const response = await requestAuth({ path: "/logout?scope=local", method: "POST", bearer: token });
+  return response?.ok === true;
+}
