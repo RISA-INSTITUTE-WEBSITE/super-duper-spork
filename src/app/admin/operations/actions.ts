@@ -3,7 +3,17 @@
 import { redirect } from "next/navigation";
 
 import { requireAdminSession } from "@/lib/risa-staff-session";
-import { changeRisaPassword, discardPendingAuthenticator, getStudentIdentity, signInStudentWithAuth, revokeRisaProofSession, enrollRisaAuthenticator, listRisaAuthFactors, revokeRisaAllSessions, verifyRisaAuthenticator } from "@/lib/student-auth-api";
+import {
+  changeRisaPassword,
+  discardPendingAuthenticator,
+  getStudentIdentity,
+  signInStudentWithAuth,
+  revokeRisaProofSession,
+  enrollRisaAuthenticator,
+  listRisaAuthFactors,
+  revokeRisaAllSessions,
+  verifyRisaAuthenticator,
+} from "@/lib/student-auth-api";
 import { clearStudentSession, saveStudentSession } from "@/lib/student-session";
 import { verifiedTokenAssurance } from "@/lib/risa-operational-readiness";
 
@@ -21,11 +31,16 @@ export async function beginAuthenticator(
   if (factors === null) {
     return { error: "Could not verify existing authenticator factors." };
   }
-  if (factors.some((factor) => factor.status === "verified") && verifiedTokenAssurance(token, identity.id) !== "aal2") {
+  if (
+    factors.some((factor) => factor.status === "verified") &&
+    verifiedTokenAssurance(token, identity.id) !== "aal2"
+  ) {
     return { error: "Verify an existing authenticator before adding another." };
   }
   const enrolled = await enrollRisaAuthenticator(token);
-  return enrolled ?? { error: "Enrollment unavailable. Check the Auth provider settings." };
+  return (
+    enrolled ?? { error: "Enrollment unavailable. Check the Auth provider settings." }
+  );
 }
 
 export async function completeAuthenticator(form: FormData) {
@@ -72,15 +87,25 @@ function validPasswordChange(form: FormData) {
   const current = form.get("current");
   const password = form.get("password");
   const confirm = form.get("confirmPassword");
-  if (typeof current !== "string" || !current || current.length > 256 ||
-      typeof password !== "string" || password.length < 12 || password.length > 128 ||
-      password !== confirm || current === password) {
+  if (
+    typeof current !== "string" ||
+    !current ||
+    current.length > 256 ||
+    typeof password !== "string" ||
+    password.length < 12 ||
+    password.length > 128 ||
+    password !== confirm ||
+    current === password
+  ) {
     return null;
   }
   return { current, password };
 }
 
-async function verifyCurrentPassword(identity: { id: string; email: string }, password: string) {
+async function verifyCurrentPassword(
+  identity: { id: string; email: string },
+  password: string,
+) {
   const proof = await signInStudentWithAuth(identity.email, password);
   if (!proof) {
     redirect("/admin/operations?error=password");
@@ -99,7 +124,10 @@ export async function rotateAdminPassword(form: FormData) {
   if (!input || factors === null) {
     redirect("/admin/operations?error=password");
   }
-  if (factors.some((factor) => factor.status === "verified") && verifiedTokenAssurance(token, identity.id) !== "aal2") {
+  if (
+    factors.some((factor) => factor.status === "verified") &&
+    verifiedTokenAssurance(token, identity.id) !== "aal2"
+  ) {
     redirect("/admin/operations?error=verification");
   }
   await verifyCurrentPassword(identity, input.current);
@@ -109,5 +137,9 @@ export async function rotateAdminPassword(form: FormData) {
   }
   const revoked = await revokeRisaAllSessions(token);
   await clearStudentSession();
-  redirect(revoked ? "/students/login?status=signed-out" : "/students/login?status=password-changed-review-sessions");
+  redirect(
+    revoked
+      ? "/students/login?status=signed-out"
+      : "/students/login?status=password-changed-review-sessions",
+  );
 }
