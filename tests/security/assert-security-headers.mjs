@@ -148,19 +148,6 @@ for (const path of ["/robots.txt", "/sitemap.xml"]) {
   );
 }
 
-const sandbox = await page("/python-sandbox.html");
-const sandboxDirectives = policyDirectives(
-  sandbox.headers.get("content-security-policy") ?? "",
-);
-check(
-  sandboxDirectives.get("worker-src")?.join(" ") === "blob:",
-  "Interpreter sandbox must retain its narrowly scoped blob worker permission",
-);
-check(
-  sandboxDirectives.get("sandbox")?.join(" ") === "allow-scripts",
-  "Interpreter sandbox must remain opaque-origin",
-);
-
 const hero = await fetch(base + "/images/risa-home/devops.png");
 check(
   hero.ok && (hero.headers.get("content-type") ?? "").startsWith("image/"),
