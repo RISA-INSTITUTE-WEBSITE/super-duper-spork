@@ -342,11 +342,14 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261129143637_raams_results.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261129225943_raams_integrity.sql
           psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261201225100_risa_sql_project_backup_and_capacity.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261201231026_risa_sql_named_projects.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261202233621_risa_sql_project_revisions.sql
       - name: Verify atomic transactions and permissions
         run: |
           psql -v ON_ERROR_STOP=1 -f tests/database/enrolment-and-audit.sql
           psql -v ON_ERROR_STOP=1 -f tests/database/lab-capacity.sql
           psql -v ON_ERROR_STOP=1 -f tests/database/sql-projects.sql
+          psql -v ON_ERROR_STOP=1 -f tests/database/sql-named-projects.sql
           psql -v ON_ERROR_STOP=1 -f tests/database/raams.sql
           psql -v ON_ERROR_STOP=1 -f tests/database/raams-grading.sql
           psql -v ON_ERROR_STOP=1 -f tests/database/raams-results.sql
@@ -364,6 +367,7 @@ jobs:
           psql -d risa_restore -v ON_ERROR_STOP=1 -f tests/database/enrolment-and-audit.sql
           psql -d risa_restore -v ON_ERROR_STOP=1 -f tests/database/lab-capacity.sql
           psql -d risa_restore -v ON_ERROR_STOP=1 -f tests/database/sql-projects.sql
+          psql -d risa_restore -v ON_ERROR_STOP=1 -f tests/database/sql-named-projects.sql
           psql -d risa_restore -v ON_ERROR_STOP=1 -f tests/database/raams.sql
           psql -d risa_restore -v ON_ERROR_STOP=1 -f tests/database/raams-grading.sql
           psql -d risa_restore -v ON_ERROR_STOP=1 -f tests/database/raams-results.sql

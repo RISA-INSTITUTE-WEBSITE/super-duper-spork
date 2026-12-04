@@ -1,0 +1,6 @@
+{
+  "snapshot": "snap_AgEZPncEUk849Vz0QLd2J3WhOaLf",
+  "verifiedExpiresAt": "2026-12-31T23:33:58.372Z",
+  "postgresql": "18.6",
+  "mysql": "8.4.13"
+}

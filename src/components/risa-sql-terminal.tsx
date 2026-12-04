@@ -14,6 +14,7 @@ import {
 import { useBrowserPython } from "./use-browser-python";
 import { NativeSqlPanel } from "./risa-native-sql-panel";
 import { SqlCloudProjects } from "./risa-sql-cloud-projects";
+import { SqlIdeTools } from "./risa-sql-ide-tools";
 
 const starter = "SELECT * FROM students WHERE score >= 70;";
 const examples = [
@@ -42,7 +43,7 @@ function SqlFiles({ source, busy, project, onRun, onSource }: FileToolsProps) {
       return;
     }
     if (file.size > 8000) {
-      setError("File exceeds this preview's size limit.");
+      setError("File exceeds the 8 KB size limit.");
       return;
     }
     try {
@@ -273,6 +274,7 @@ export function SqlTerminal() {
             schema={schema}
             onChange={setSource}
             onRun={() => execute(source)}
+            onRunSelection={(query) => execute(query)}
           />
           <div className="flex flex-wrap gap-2">
             <button
@@ -309,6 +311,14 @@ export function SqlTerminal() {
           <SqlResults output={runtime.output} error={error} response={response} />
         </div>
       </div>
+      <SqlIdeTools
+        engine="sqlite"
+        schema={schema}
+        source={source}
+        response={response}
+        onSource={setSource}
+        busy={runtime.running}
+      />
       <NativeSqlPanel />
       <SqlHistory history={history} onSelect={setSource} />
       <SqlFiles

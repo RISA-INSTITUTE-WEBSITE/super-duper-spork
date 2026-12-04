@@ -16,6 +16,9 @@ export type SqlResponse = {
   results: SqlResult[];
   schema: SqlTable[];
   project?: string;
+  elapsedMs?: number;
+  transaction?: string;
+  schemaFresh?: boolean;
 };
 
 const marker = "RISA_SQL_RESULT:";
@@ -66,11 +69,17 @@ export function sqlCompletions(source: string, cursor: number, schema: SqlTable[
     .slice(0, 10);
 }
 
-export function completeSql(source: string, cursor: number, word: string) {
+export function completeSql(
+  source: string,
+  cursor: number,
+  completion: string | { word: string; engine: string },
+) {
+  const { word, engine } =
+    typeof completion === "string" ? { word: completion, engine: "sqlite" } : completion;
   const before = source.slice(0, cursor).replace(/[a-zA-Z_][a-zA-Z_0-9]*$/, "");
   const identifier = /^[A-Za-z_][A-Za-z_0-9]*$/.test(word)
     ? word
-    : '"' + word.replaceAll('"', '""') + '"';
+    : quoteSqlIdentifier(word, engine);
   return before + identifier + source.slice(cursor);
 }
 
@@ -114,6 +123,7 @@ export function resultCsv(result: SqlResult): string {
     .join("\r\n");
 }
 
-export function quoteSqlIdentifier(value: string) {
-  return '"' + value.replaceAll('"', '""') + '"';
+export function quoteSqlIdentifier(value: string, engine = "sqlite") {
+  const quote = engine === "mysql" ? "`" : '"';
+  return quote + value.replaceAll(quote, quote + quote) + quote;
 }

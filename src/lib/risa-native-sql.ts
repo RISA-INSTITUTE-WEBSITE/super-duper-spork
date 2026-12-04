@@ -4,6 +4,8 @@ import {
   type sandboxConfig,
 } from "./risa-linux-sandbox";
 
+import { brokerStartup } from "./risa-native-sql-broker";
+
 export type NativeSqlEngine = "postgresql" | "mysql";
 type Config = NonNullable<ReturnType<typeof sandboxConfig>>;
 
@@ -26,14 +28,14 @@ export function validNativeQuery(query: unknown): query is string {
 }
 
 export function nativeSqlArguments(engine: NativeSqlEngine, query: string): string[] {
-  if (!validNativeQuery(query)) {
+  if (!isNativeSqlEngine(engine) || !validNativeQuery(query)) {
     throw new LinuxRuntimeError("Enter SQL only (no client meta-commands).");
   }
-  const command =
-    engine === "postgresql"
-      ? 'PGOPTIONS="-c statement_timeout=5000 -c lock_timeout=3000" psql -X -v ON_ERROR_STOP=1 -P pager=off -h "$HOME/.local/risa-sql/pg" -U risa -d practice -c "$1"'
-      : 'printf "%s\\n" "$1" | mysql --no-defaults --binary-mode --local-infile=0 --batch --raw --protocol=SOCKET --socket="$HOME/.local/risa-sql/mysql/mysql.sock" -u risa practice';
-  return [command, "risa-native-sql", query];
+  return [
+    'exec /usr/bin/python3 "$HOME/.local/risa-sql/broker.py" studio "$1"',
+    "risa-native-sql",
+    query,
+  ];
 }
 
 export async function initializeNativeSql(
@@ -50,6 +52,10 @@ export async function initializeNativeSql(
     throw new LinuxRuntimeError(
       "Database startup failed. Check the prepared runtime snapshot.",
     );
+  }
+  const broker = await runSandboxBash(config, id, brokerStartup(engine));
+  if (broker.exitCode !== 0) {
+    throw new LinuxRuntimeError("Persistent SQL connection could not be started.");
   }
   return result.output;
 }
