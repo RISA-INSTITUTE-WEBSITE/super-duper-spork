@@ -1,4 +1,4 @@
-import { listRisaAuthFactors, requestStudentBackend } from "./student-auth-api";
+import { requestStudentBackend } from "./student-auth-api";
 
 export type AssuranceLevel = "aal1" | "aal2" | "unknown";
 
@@ -60,17 +60,14 @@ export async function readAdminAudit(token: string, before?: string) {
 
 export async function readOperationalEvidence(token: string) {
   const start = performance.now();
-  const [factors, audit, catalogue] = await Promise.all([
-    listRisaAuthFactors(token),
+  const [audit, catalogue] = await Promise.all([
     requestStudentBackend(token, "/rest/v1/risa_admin_audit_events?select=id&limit=1"),
     requestStudentBackend(token, "/rest/v1/risa_programmes?select=slug&limit=1"),
   ]);
   return {
-    auth: factors !== null,
     audit: audit?.ok === true,
     catalogue: catalogue?.ok === true,
     elapsedMs: Math.round(performance.now() - start),
-    verifiedFactors: factors?.filter((factor) => factor.status === "verified").length ?? null,
     sampledAt: new Date().toISOString(),
   };
 }
