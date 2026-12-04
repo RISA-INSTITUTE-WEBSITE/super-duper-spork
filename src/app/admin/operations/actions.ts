@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { requireAdminSession } from "@/lib/risa-staff-session";
-import { enrollRisaAuthenticator, listRisaAuthFactors, revokeRisaAllSessions, verifyRisaAuthenticator } from "@/lib/student-auth-api";
+import { changeRisaPassword, discardPendingAuthenticator, getStudentIdentity, signInStudentWithAuth, revokeStudentSession, enrollRisaAuthenticator, listRisaAuthFactors, revokeRisaAllSessions, verifyRisaAuthenticator } from "@/lib/student-auth-api";
 import { clearStudentSession, saveStudentSession } from "@/lib/student-session";
 import { verifiedTokenAssurance } from "@/lib/risa-operational-readiness";
 
@@ -55,6 +55,55 @@ export async function signOutAllAdminSessions(form: FormData) {
   if (!(await revokeRisaAllSessions(token))) {
     redirect("/admin/operations?error=revocation");
   }
+  await clearStudentSession();
+  redirect("/students/login?status=signed-out");
+}
+
+export async function removePendingAuthenticator(form: FormData) {
+  const { token } = await requireAdminSession();
+  const factor = form.get("factor");
+  if (typeof factor !== "string" || !(await discardPendingAuthenticator(token, factor))) {
+    redirect("/admin/operations?error=verification");
+  }
+  redirect("/admin/operations");
+}
+
+function validPasswordChange(form: FormData) {
+  const current = form.get("current");
+  const password = form.get("password");
+  const confirm = form.get("confirmPassword");
+  if (typeof current !== "string" || !current || current.length > 256 ||
+      typeof password !== "string" || password.length < 12 || password.length > 128 ||
+      password !== confirm || current === password) {
+    return null;
+  }
+  return { current, password };
+}
+
+export async function rotateAdminPassword(form: FormData) {
+  const { token, identity } = await requireAdminSession();
+  const input = validPasswordChange(form);
+  const factors = await listRisaAuthFactors(token);
+  if (!input || factors === null) {
+    redirect("/admin/operations?error=password");
+  }
+  if (factors.some((factor) => factor.status === "verified") && verifiedTokenAssurance(token, identity.id) !== "aal2") {
+    redirect("/admin/operations?error=verification");
+  }
+  const proof = await signInStudentWithAuth(identity.email, input.current);
+  if (!proof) {
+    redirect("/admin/operations?error=password");
+  }
+  const verified = await getStudentIdentity(proof.access_token);
+  if (verified?.id !== identity.id) {
+    redirect("/admin/operations?error=password");
+  }
+  // Revoke just the proof session after the password operation. The original
+  // bearer preserves any provider-verified second factor.
+  if (!(await changeRisaPassword(token, input.password))) {
+    redirect("/admin/operations?error=password");
+  }
+  await revokeStudentSession(token);
   await clearStudentSession();
   redirect("/students/login?status=signed-out");
 }
