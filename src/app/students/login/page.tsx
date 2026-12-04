@@ -71,6 +71,11 @@ export default async function StudentLoginPage({
                       : "Unable to sign in. Check your credentials and try again."}
             </p>
           )}
+          {status === "password-changed-review-sessions" && (
+            <p role="status" className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              Password changed. Sign in again and review other sessions; global revocation could not be confirmed.
+            </p>
+          )}
           {status === "signed-out" && (
             <p
               role="status"
