@@ -43,7 +43,7 @@ export default async function OperationsPage({searchParams}: {searchParams: Prom
   ]);
   const assurance = verifiedTokenAssurance(token, identity.id);
   const verified = factors?.filter((item) => item.type === "totp" && item.status === "verified") ?? [];
-  const canEnroll = factors !== null && (!verified.length || assurance === "aal2");
+  const canEnroll = factors !== null && (!factors.some((factor) => factor.status === "verified") || assurance === "aal2");
   return (
     <main id="main-content" className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-8">
       <header className="rounded-2xl bg-[#102b1a] p-6 text-white">
@@ -52,12 +52,12 @@ export default async function OperationsPage({searchParams}: {searchParams: Prom
         <p className="mt-2 text-sm text-green-100">Private administrator workspace · current session evidence</p>
       </header>
       {query.error && <p role="alert" className="rounded-lg border border-red-300 p-3 text-red-800">The security operation could not be completed. Verify your input or provider configuration and retry.</p>}
-      {query.status === "verified" && <p role="status" className="rounded-lg border border-green-300 p-3">Authenticator verified. Your current session was upgraded.</p>}
+      {query.status === "verified" && assurance === "aal2" && <p role="status" className="rounded-lg border border-green-300 p-3">Authenticator verified. Your current session was upgraded.</p>}
       <section aria-labelledby="dependency" className="space-y-3">
         <h2 id="dependency" className="text-xl font-bold">Private dependency checks</h2>
         <p className="text-sm text-slate-600">Sampled {evidence.sampledAt} · {evidence.elapsedMs} ms for parallel probes. Not uptime monitoring.</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Evidence label="Authentication" ready={evidence.auth}/>
+          <Evidence label="Authentication" ready={factors !== null}/>
           <Evidence label="Audit data API" ready={evidence.audit}/>
           <Evidence label="Course catalogue API" ready={evidence.catalogue}/>
         </div>
@@ -65,7 +65,7 @@ export default async function OperationsPage({searchParams}: {searchParams: Prom
       </section>
       <section aria-labelledby="identity-security" className="space-y-4 rounded-2xl border border-slate-200 p-5">
         <h2 id="identity-security" className="text-xl font-bold">Administrator identity security</h2>
-        <p>Session assurance: <strong>{assurance}</strong> · Verified factors: {evidence.verifiedFactors ?? "Unknown"}</p>
+        <p>Session assurance: <strong>{assurance}</strong> · Verified factors: {factors?.filter((factor) => factor.status === "verified").length ?? "Unknown"}</p>
         <p className="text-sm text-slate-600">Authenticator enrollment and verification are available here. Mandatory MFA across all administrator APIs and database policies is not enabled yet.</p>
         {verified.length > 0 && <form action={completeAuthenticator} className="space-y-3">
           <label className="block text-sm">Verified authenticator
