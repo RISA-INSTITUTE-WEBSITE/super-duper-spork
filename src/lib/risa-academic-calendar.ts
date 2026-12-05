@@ -47,13 +47,16 @@ export function parseCalendarKind(value?: string): CalendarKind | "all" {
 }
 
 function validWindow(opens: string, closes: string, now: number, until: number) {
+  if (typeof opens !== "string" || typeof closes !== "string") {
+    return false;
+  }
   const start = Date.parse(opens);
   const end = Date.parse(closes);
   return Number.isFinite(start) && Number.isFinite(end) && end > start && end > now && start < until;
 }
 
-function toAssessment(row: ScheduleRow, courses: EnrolledCourse[]) {
-  const course = courses.find((item) => item.id === row.course_id && item.status === "active");
+function toAssessment(row: ScheduleRow, courses: EnrolledCourse[]): AcademicEvent | null {
+  const course = courses.find((item) => item.id === row.course_id && item.status === "active" && uuidPattern.test(item.id));
   if (!course || !uuidPattern.test(row.id) || row.plan?.status !== "published") {
     return null;
   }
@@ -67,7 +70,7 @@ function toAssessment(row: ScheduleRow, courses: EnrolledCourse[]) {
 }
 
 function toReassessment(row: ReassessmentRow, courses: EnrolledCourse[], studentId: string): AcademicEvent | null {
-  const course = courses.find((item) => item.id === row.course_id);
+  const course = courses.find((item) => item.id === row.course_id && uuidPattern.test(item.id));
   if (!course || row.student_id !== studentId || row.status !== "approved" || !uuidPattern.test(row.id)) {
     return null;
   }
@@ -120,7 +123,7 @@ export async function getAcademicCalendar(token: string, studentId: string, opti
     .sort((a,b) => Date.parse(a.closes)-Date.parse(b.closes) || a.id.localeCompare(b.id));
   return {
     events: events.slice(0, maxEvents),
-    truncated: courses.length === 50 || assessments.length > maxEvents || reassessments.length > maxEvents || events.length > maxEvents,
+    truncated: courses.length >= 50 || Math.max(assessments.length, reassessments.length, events.length) > maxEvents,
     sampledAt: new Date(now).toISOString(),
   };
 }
