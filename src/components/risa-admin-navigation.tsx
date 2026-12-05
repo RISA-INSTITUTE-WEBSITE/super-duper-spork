@@ -40,6 +40,11 @@ const tabs = [
     icon: "M9 3h6m-5 0v7L4 19a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2l-6-9V3M7 15h10",
   },
   {
+    href: "/admin/operations",
+    label: "Security & operations",
+    icon: "M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11zM9 12l2 2 4-4",
+  },
+  {
     href: "/students/profile",
     label: "Account",
     icon: "M20 21v-2a7 7 0 0 0-7-7h-2a7 7 0 0 0-7 7v2M12 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
