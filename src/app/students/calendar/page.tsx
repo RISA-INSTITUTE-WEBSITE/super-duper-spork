@@ -39,17 +39,46 @@ function CalendarEntry({ event, sampledAt, overlap }: { event: AcademicEvent; sa
   );
 }
 
+type Schedule = Awaited<ReturnType<typeof getAcademicCalendar>>;
+
+function CalendarResults({ schedule, kind }: { schedule: Schedule; kind: ReturnType<typeof parseCalendarKind> }) {
+  const events = schedule?.events ?? [];
+  const sampledAt = Date.parse(schedule?.sampledAt ?? "");
+  const selected = events.filter((event) => kind === "all" || event.kind === kind);
+  const overlaps = eventConflicts(events);
+  const dueSoon = events.filter((event) => Date.parse(event.closes) <= sampledAt + 7 * 86400000).length;
+
+  return (
+    <>
+      {schedule === null ? (
+        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4">Schedule unavailable. Reload the page to try again.</p>
+      ) : (
+        <>
+          {schedule.truncated && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4">The schedule exceeds its retrieval limit. Try a shorter range; some events may be omitted.</p>}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-slate-200 p-4"><p className="text-2xl font-bold">{events.length}</p><p className="text-sm">Available windows</p></div>
+            <div className="rounded-xl border border-slate-200 p-4"><p className="text-2xl font-bold">{dueSoon}</p><p className="text-sm">Closing in seven days</p></div>
+            <div className="rounded-xl border border-slate-200 p-4"><p className="text-2xl font-bold">{overlaps.size}</p><p className="text-sm">Overlapping exam windows</p></div>
+          </div>
+          <p className="text-sm text-slate-600">Availability windows are not confirmed exam sitting times, and the calendar does not check submission completion. Imported calendars are snapshots, not live subscriptions.</p>
+          <section aria-labelledby="calendar-heading">
+            <h2 id="calendar-heading" className="mb-4 text-xl font-bold">Assessment schedule ({selected.length})</h2>
+            {selected.length ? <div className="grid gap-4 sm:grid-cols-2">
+              {selected.map((event) => <CalendarEntry key={event.kind + event.id} event={event} sampledAt={sampledAt} overlap={overlaps.has(event.id)}/>)}
+            </div> : <p>No published windows match this range and filter.</p>}
+          </section>
+        </>
+      )}
+    </>
+  );
+}
+
 export default async function AcademicCalendarPage({ searchParams }: { searchParams: Promise<{ days?: string; kind?: string }> }) {
   const { token, identity } = await requireLearningSession();
   const query = await searchParams;
   const days = parseCalendarDays(query.days);
   const kind = parseCalendarKind(query.kind);
   const schedule = await getAcademicCalendar(token, identity.id, { days });
-  const events = schedule?.events ?? [];
-  const sampledAt = Date.parse(schedule?.sampledAt ?? "");
-  const selected = events.filter((event) => kind === "all" || event.kind === kind);
-  const overlaps = eventConflicts(events);
-  const dueSoon = events.filter((event) => Date.parse(event.closes) <= sampledAt + 7 * 86400000).length;
   return (
     <main id="main-content" className="mx-auto w-full max-w-6xl space-y-6 px-5 py-8 sm:px-8">
       <Link href="/students/dashboard" className="font-bold text-[#286518] underline">My Learning</Link>
@@ -72,25 +101,7 @@ export default async function AcademicCalendarPage({ searchParams }: { searchPar
         <button type="submit" className="min-h-11 rounded-lg bg-[#286518] px-4 font-semibold text-white">Apply filters</button>
         {schedule && !schedule.truncated && <a href={"/students/calendar/export?days=" + days + "&kind=" + kind} className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 font-semibold text-[#286518]">Export calendar (.ics)</a>}
       </form>
-      {schedule === null ? (
-        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4">Schedule unavailable. Reload the page to try again.</p>
-      ) : (
-        <>
-          {schedule.truncated && <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4">The schedule exceeds its retrieval limit. Try a shorter range; some events may be omitted.</p>}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 p-4"><p className="text-2xl font-bold">{events.length}</p><p className="text-sm">Available windows</p></div>
-            <div className="rounded-xl border border-slate-200 p-4"><p className="text-2xl font-bold">{dueSoon}</p><p className="text-sm">Closing in seven days</p></div>
-            <div className="rounded-xl border border-slate-200 p-4"><p className="text-2xl font-bold">{overlaps.size}</p><p className="text-sm">Overlapping exam windows</p></div>
-          </div>
-          <p className="text-sm text-slate-600">Availability windows are not confirmed exam sitting times, and the calendar does not check submission completion. Imported calendars are snapshots, not live subscriptions.</p>
-          <section aria-labelledby="calendar-heading">
-            <h2 id="calendar-heading" className="mb-4 text-xl font-bold">Assessment schedule ({selected.length})</h2>
-            {selected.length ? <div className="grid gap-4 sm:grid-cols-2">
-              {selected.map((event) => <CalendarEntry key={event.kind + event.id} event={event} sampledAt={sampledAt} overlap={overlaps.has(event.id)}/>)}
-            </div> : <p>No published windows match this range and filter.</p>}
-          </section>
-        </>
-      )}
+      <CalendarResults schedule={schedule} kind={kind}/>
     </main>
   );
 }
