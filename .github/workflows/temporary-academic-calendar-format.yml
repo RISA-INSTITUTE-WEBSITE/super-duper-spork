@@ -1,0 +1,32 @@
+name: Temporary academic calendar verification
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    if: github.repository == 'RISA-INSTITUTE-WEBSITE/super-duper-spork' && github.head_ref == 'feature/risa-academic-calendar'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Generate exact formatting patch
+        run: |
+          npm ci --ignore-scripts
+          npm exec prettier -- --write docs/quality/ACADEMIC-CALENDAR.md src/app/students/calendar/export/route.ts src/app/students/calendar/page.tsx src/app/students/dashboard/page.tsx src/lib/risa-academic-calendar-ics.ts src/lib/risa-academic-calendar.ts tests/unit/risa-academic-calendar.test.ts
+          git diff --no-color
+      - name: Verify
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run test:coverage
