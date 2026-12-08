@@ -1,12 +1,19 @@
 import type { AcademicEvent } from "./risa-academic-calendar";
 
 function calendarText(value: string) {
-  return value.replace(/\\/g, "\\\\").replace(/\r\n|\r|\n/g, "\\n")
-    .replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/\r\n|\r|\n/g, "\\n")
+    .replace(/;/g, "\\;")
+    .replace(/,/g, "\\,")
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "");
 }
 
 function calendarDate(value: string) {
-  return new Date(value).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  return new Date(value)
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d{3}Z$/, "Z");
 }
 
 /** RFC 5545: fold at 75 UTF-8 octets without splitting a code point. */
@@ -38,16 +45,23 @@ export function academicCalendarIcs(events: AcademicEvent[], sampledAt: string) 
     "DTSTART:" + calendarDate(event.opens),
     "DTEND:" + calendarDate(event.closes),
     "SUMMARY:" + calendarText(event.module + " — " + event.title),
-    "DESCRIPTION:" + calendarText("Published availability window, not a fixed sitting time. Check RISA for changes."),
+    "DESCRIPTION:" +
+      calendarText(
+        "Published availability window, not a fixed sitting time. Check RISA for changes.",
+      ),
     "TRANSP:TRANSPARENT",
     "END:VEVENT",
   ]);
-  return [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//RISA//Academic Calendar//EN",
-    "CALSCALE:GREGORIAN",
-    ...entries,
-    "END:VCALENDAR",
-  ].map(fold).join("\r\n") + "\r\n";
+  return (
+    [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//RISA//Academic Calendar//EN",
+      "CALSCALE:GREGORIAN",
+      ...entries,
+      "END:VCALENDAR",
+    ]
+      .map(fold)
+      .join("\r\n") + "\r\n"
+  );
 }
