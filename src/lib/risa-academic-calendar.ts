@@ -52,48 +52,96 @@ function validWindow(opens: string, closes: string, now: number, until: number) 
   }
   const start = Date.parse(opens);
   const end = Date.parse(closes);
-  return Number.isFinite(start) && Number.isFinite(end) && end > start && end > now && start < until;
+  return (
+    Number.isFinite(start) &&
+    Number.isFinite(end) &&
+    end > start &&
+    end > now &&
+    start < until
+  );
 }
 
 function toAssessment(row: ScheduleRow, courses: EnrolledCourse[]): AcademicEvent | null {
-  const course = courses.find((item) => item.id === row.course_id && item.status === "active" && uuidPattern.test(item.id));
+  const course = courses.find(
+    (item) =>
+      item.id === row.course_id && item.status === "active" && uuidPattern.test(item.id),
+  );
   if (!course || !uuidPattern.test(row.id) || row.plan?.status !== "published") {
     return null;
   }
-  if (!assessmentKinds.some((kind) => kind === row.kind) || typeof row.title !== "string") {
+  if (
+    !assessmentKinds.some((kind) => kind === row.kind) ||
+    typeof row.title !== "string"
+  ) {
     return null;
   }
   return {
-    id: row.id, courseId: course.id, module: course.title,
-    title: row.title, kind: row.kind, opens: row.opens_at, closes: row.closes_at, weight: row.weight,
+    id: row.id,
+    courseId: course.id,
+    module: course.title,
+    title: row.title,
+    kind: row.kind,
+    opens: row.opens_at,
+    closes: row.closes_at,
+    weight: row.weight,
   };
 }
 
-function toReassessment(row: ReassessmentRow, courses: EnrolledCourse[], studentId: string): AcademicEvent | null {
-  const course = courses.find((item) => item.id === row.course_id && uuidPattern.test(item.id));
-  if (!course || row.student_id !== studentId || row.status !== "approved" || !uuidPattern.test(row.id)) {
+function toReassessment(
+  row: ReassessmentRow,
+  courses: EnrolledCourse[],
+  studentId: string,
+): AcademicEvent | null {
+  const course = courses.find(
+    (item) => item.id === row.course_id && uuidPattern.test(item.id),
+  );
+  if (
+    !course ||
+    row.student_id !== studentId ||
+    row.status !== "approved" ||
+    !uuidPattern.test(row.id)
+  ) {
     return null;
   }
   return {
-    id: row.id, courseId: course.id, module: course.title,
-    title: "Approved reassessment window", kind: "reassessment",
-    opens: row.opens_at, closes: row.closes_at,
+    id: row.id,
+    courseId: course.id,
+    module: course.title,
+    title: "Approved reassessment window",
+    kind: "reassessment",
+    opens: row.opens_at,
+    closes: row.closes_at,
   };
 }
 
 const maxEvents = 250;
 
-async function readAssessmentWindows(token: string, courses: EnrolledCourse[], dates: string) {
-  const ids = courses.filter((course) => course.status === "active" && uuidPattern.test(course.id)).map((course) => course.id);
+async function readAssessmentWindows(
+  token: string,
+  courses: EnrolledCourse[],
+  dates: string,
+) {
+  const ids = courses
+    .filter((course) => course.status === "active" && uuidPattern.test(course.id))
+    .map((course) => course.id);
   if (!ids.length) {
     return [];
   }
-  return readRows<ScheduleRow>(token,
+  return readRows<ScheduleRow>(
+    token,
     "risa_assessments?select=id,course_id,title,kind,weight,opens_at,closes_at,plan:risa_assessment_plans!inner(status)" +
-    "&plan.status=eq.published&course_id=in.(" + ids.join(",") + ")" + dates);
+      "&plan.status=eq.published&course_id=in.(" +
+      ids.join(",") +
+      ")" +
+      dates,
+  );
 }
 
-export async function getAcademicCalendar(token: string, studentId: string, options: { days: CalendarDays; now?: number }) {
+export async function getAcademicCalendar(
+  token: string,
+  studentId: string,
+  options: { days: CalendarDays; now?: number },
+) {
   if (!uuidPattern.test(studentId)) {
     return null;
   }
@@ -103,27 +151,41 @@ export async function getAcademicCalendar(token: string, studentId: string, opti
   if (!courses) {
     return null;
   }
-  const dates = "&closes_at=gt." + encodeURIComponent(new Date(now).toISOString()) +
-    "&opens_at=lt." + encodeURIComponent(new Date(until).toISOString()) +
+  const dates =
+    "&closes_at=gt." +
+    encodeURIComponent(new Date(now).toISOString()) +
+    "&opens_at=lt." +
+    encodeURIComponent(new Date(until).toISOString()) +
     "&order=closes_at.asc,id.asc&limit=251";
   const [assessments, reassessments] = await Promise.all([
     readAssessmentWindows(token, courses, dates),
-    readRows<ReassessmentRow>(token,
+    readRows<ReassessmentRow>(
+      token,
       "risa_reassessment_requests?select=id,course_id,student_id,status,opens_at,closes_at&student_id=eq." +
-      studentId + "&status=eq.approved" + dates),
+        studentId +
+        "&status=eq.approved" +
+        dates,
+    ),
   ]);
   if (!assessments || !reassessments) {
     return null;
   }
   const events = [
     ...assessments.filter(Boolean).map((row) => toAssessment(row, courses)),
-    ...reassessments.filter(Boolean).map((row) => toReassessment(row, courses, studentId)),
-  ].filter((event): event is AcademicEvent => event !== null)
+    ...reassessments
+      .filter(Boolean)
+      .map((row) => toReassessment(row, courses, studentId)),
+  ]
+    .filter((event): event is AcademicEvent => event !== null)
     .filter((event) => validWindow(event.opens, event.closes, now, until))
-    .sort((a,b) => Date.parse(a.closes)-Date.parse(b.closes) || a.id.localeCompare(b.id));
+    .sort(
+      (a, b) => Date.parse(a.closes) - Date.parse(b.closes) || a.id.localeCompare(b.id),
+    );
   return {
     events: events.slice(0, maxEvents),
-    truncated: courses.length >= 50 || Math.max(assessments.length, reassessments.length, events.length) > maxEvents,
+    truncated:
+      courses.length >= 50 ||
+      Math.max(assessments.length, reassessments.length, events.length) > maxEvents,
     sampledAt: new Date(now).toISOString(),
   };
 }
@@ -151,7 +213,10 @@ export function eventConflicts(events: AcademicEvent[]) {
   const ids = new Set<string>();
   for (const [index, event] of exams.entries()) {
     for (const other of exams.slice(index + 1)) {
-      if (Date.parse(event.opens) < Date.parse(other.closes) && Date.parse(other.opens) < Date.parse(event.closes)) {
+      if (
+        Date.parse(event.opens) < Date.parse(other.closes) &&
+        Date.parse(other.opens) < Date.parse(event.closes)
+      ) {
         ids.add(event.id);
         ids.add(other.id);
       }
