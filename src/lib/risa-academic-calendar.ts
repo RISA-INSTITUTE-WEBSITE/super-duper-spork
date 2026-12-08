@@ -46,7 +46,8 @@ export function parseCalendarKind(value?: string): CalendarKind | "all" {
     : "all";
 }
 
-function validWindow(opens: string, closes: string, now: number, until: number) {
+function validWindow(event: AcademicEvent, now: number, until: number) {
+  const { opens, closes } = event;
   if (typeof opens !== "string" || typeof closes !== "string") {
     return false;
   }
@@ -177,7 +178,7 @@ export async function getAcademicCalendar(
       .map((row) => toReassessment(row, courses, studentId)),
   ]
     .filter((event): event is AcademicEvent => event !== null)
-    .filter((event) => validWindow(event.opens, event.closes, now, until))
+    .filter((event) => validWindow(event, now, until))
     .sort(
       (a, b) => Date.parse(a.closes) - Date.parse(b.closes) || a.id.localeCompare(b.id),
     );
